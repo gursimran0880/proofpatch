@@ -89,9 +89,11 @@ def test_memory_limit(tmp_path):
 
 def test_process_and_disk_limits(tmp_path):
     fork = "import subprocess\nfor _ in range(50): subprocess.Popen(['sleep','2'])\nprint('all started')"
-    assert "all started" not in python(sandbox(processes=20), tmp_path, fork).output
+    result = python(sandbox(processes=20), tmp_path, fork)
+    assert result.exit_code != 0 and "BlockingIOError" in result.output
     fill = "open('big','wb').write(b'0' * 200_000_000); print('stored')"
-    assert "stored" not in python(sandbox(), tmp_path, fill).output
+    result = python(sandbox(), tmp_path, fill)
+    assert result.exit_code != 0 and "No space left on device" in result.output
 
 
 def test_arguments_are_not_parsed_by_a_shell(tmp_path):
