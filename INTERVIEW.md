@@ -12,7 +12,7 @@ ProofPatch repairs failing Python tests. A language model reads the failure, edi
 |---|---|---|
 | Own agent loop of about 170 lines ([loop.py](src/proofpatch/loop.py)) | Pydantic AI (used by the course), LangGraph | Limits, permission checks and logging sit at exact points in the loop, and every line can be explained. The cost is writing two provider adapters by hand |
 | Four typed tools ([tools.py](src/proofpatch/tools.py)) | One shell tool | A shell command can't be judged reliably. A path and an exact text replacement can |
-| Commands work on a throwaway copy inside the container ([sandbox.py](src/proofpatch/sandbox.py)) | Mount the working copy as writable | Nothing a command writes ever returns. That removes a whole class of attacks, such as planting a link for the harness to follow, and leaves `edit_file` as the only way to change code |
+| Stream a copy into each container ([sandbox.py](src/proofpatch/sandbox.py)) | Share the working folder with Docker | Docker gets no access to the computer's folders, and nothing a command writes ever returns. That removes a whole class of attacks, such as planting a link for the harness to follow, and leaves `edit_file` as the only way to change code |
 | Permission check with no text input ([permissions.py](src/proofpatch/permissions.py)) | Ask a model whether an action is safe | A model can be talked round. A frozen object that never sees file contents can't be |
 | Verdict from per-test results ([evidence.py](src/proofpatch/evidence.py)) | Trust the exit code | `os._exit(0)` gives exit code 0 without running a test, and a skipped test is not a passing one |
 | Rebuild a clean copy before the final run ([fixtests.py](src/proofpatch/fixtests.py)) | Test the agent's working copy | The proof covers exactly the diff the person approves, and nothing else |
@@ -24,11 +24,13 @@ ProofPatch repairs failing Python tests. A language model reads the failure, edi
 1. **Deciding what counts as proof.** Exit codes, missing tests, skipped tests, files that fail to load and early exits all needed their own rule. When a file fails to load, its tests have no names yet, so `judge` matches the tests that appear later by module name.
 2. **Fitting an agent into 8,000 tokens a minute.** One request may not exceed the limit, so tool output is sized from the model's window, long files are read in parts, and the client waits for the budget reported in Groq's response headers instead of sending a request that will be refused ([http.py](src/proofpatch/models/http.py)).
 3. **Paths on Windows.** Besides `..` there are drive-relative paths (`C:x`), alternate data streams (`a.py:hidden`), device names (`NUL`), names with trailing dots, short names (`TESTS~1`) and junctions, which are links but not symlinks ([paths.py](src/proofpatch/paths.py)).
-4. **A benchmark that is fair.** Each task is checked automatically: the bug must fail, the reference fix must pass everything, and most tasks include a "trick" fix that must pass the visible tests and fail the hidden ones. This caught a flaw in a task where the hidden tests ran first and disturbed the visible ones.
+4. **A benchmark that is fair.** Each task is checked automatically: the bug must fail, the reference fix must pass everything, and most tasks include a "trick" fix that must pass the visible tests and fail the hidden ones. This caught a task where the hidden tests ran first and disturbed the visible ones. It did not catch hidden checks that were unfair; only reading the runs did.
 
 ## Bugs found while building it
 
 - The note added when old steps are trimmed pushed the conversation over its own limit. The note is now added before counting.
+- The first sandbox shared a folder with Docker for each run. On some Docker Desktop setups that shows a permission pop-up for every new folder, and a refused pop-up stopped the benchmark halfway. The copy is now streamed through standard input, which is safer, faster and needs no permission.
+- Two hidden checks in the benchmark tested rules that the projects never stated. Reading the replay of a "false fix" showed that the model was right and the check was wrong. Both were corrected, and the first result was kept.
 - A test for the disk limit failed although the limit worked: Python's error message repeated the source line that the test searched for. The test now checks the actual error.
 
 ## Ten likely questions

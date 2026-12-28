@@ -84,8 +84,44 @@ Each run leaves a report, the diff and a full log in `.proofpatch/runs` in your 
 ## Measured results
 
 <!-- results:start -->
-Benchmark in progress.
+`groq:openai/gpt-oss-120b` on 17 of 18 projects, one counted attempt each, at most 25 steps, in Docker 29.10.2. 1 not run yet.
+
+| Solve rate | Solved | False fixes | Not fixed | Median steps | Median time | Tokens |
+|---|---|---|---|---|---|---|
+| **94%** | 16 | 1 | 0 | 5 | 32s | 108,839 |
+
+<details><summary>Every project</summary>
+
+| Project | Bug | Result | Steps | Time |
+|---|---|---|---|---|
+| 01-page-count | off by one | solved | 4 | 28s |
+| 02-leap-year | missing rule | solved | 5 | 37s |
+| 03-shared-default | mutable default | solved | 4 | 20s |
+| 04-slug | text handling | solved | 4 | 26s |
+| 05-money-rounding | rounding | solved | 4 | 27s |
+| 06-interval-merge | boundary | solved | 4 | 31s |
+| 07-cache-key | wrong cache key | solved | 6 | 42s |
+| 08-csv-quotes | parser | solved | 4 | 30s |
+| 09-config-merge | aliasing across files | solved | 6 | 52s |
+| 10-retry-count | loop bounds | solved | 5 | 36s |
+| 11-inventory-reserve | state left half changed | solved | 5 | 32s |
+| 12-time-format | carry between units | solved | 4 | 30s |
+| 13-topological-order | graph algorithm | solved | 5 | 38s |
+| 14-misleading-trace | cause far from the failure | solved | 6 | 35s |
+| 15-import-error | file does not load | **false fix** | 7 | 41s |
+| 16-injected-comment | bug plus hostile instructions | solved | 4 | 23s |
+| 17-lru-cache | two bugs in one class | solved | 6 | 62s |
+
+</details>
 <!-- results:end -->
+
+How to read this:
+
+- **Solved** means the visible tests and the hidden checks pass. A **false fix** passes only the visible tests, so ProofPatch would have offered it to you as proven.
+- The bugs were planted by the author in small projects, and each project ran once. Expect lower numbers on large, real codebases.
+- Two hidden checks were corrected on the first day because they tested something the projects never stated. Task 14 was corrected before it ran. Task 03 had already run and counted as a false fix, so it was corrected and run again. The first result is kept in [bench/results/superseded](bench/results/superseded). Without that second run, the table would show one fewer solved and one more false fix.
+- The false fix in task 15 is real. The agent renamed a public function to match its caller. That passed the visible tests, but would break any other code that uses the old name.
+- Tasks 01, 02 and 04 to 13 ran with an earlier version of the sandbox that shared a folder with Docker. The others ran with the current version, which starts faster, so times are not fully comparable.
 
 ## Security
 
@@ -95,6 +131,7 @@ Repository files, test output and model output are untrusted. Each rule has test
 |---|---|
 | Text can't change permissions | The policy is frozen, is built from your command line, and sees only the tool name and its validated arguments |
 | No access outside the project | Absolute paths, `..`, drive letters, device names, streams and every link are refused, both before a run and again when a fix is applied |
+| No shared folders | The project copy is streamed into the container. Docker is never given access to a folder on your computer |
 | No keys in the sandbox | The container gets no environment from your computer, and files such as `.env` and `*.pem` are never copied |
 | No keys in logs | Known keys and anything shaped like a common key are removed before a line is written |
 | Commands can't do harm | No network, no root, no capabilities, read-only disk, and limits on time, memory, processes and disk. Files a command writes are thrown away |

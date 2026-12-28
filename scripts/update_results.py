@@ -15,8 +15,8 @@ def section(summary: dict) -> str:
     missing = summary["tasks_total"] - summary["tasks_run"]
     lines = [
         f"`{summary['model']}` on {summary['tasks_run']} of {summary['tasks_total']} projects, "
-        f"one attempt each, at most {summary['max_steps']} steps, in Docker {summary['docker']}."
-        + (f" {missing} not run yet." if missing else ""),
+        f"one counted attempt each, at most {summary['max_steps']} steps, "
+        f"in Docker {summary['docker']}." + (f" {missing} not run yet." if missing else ""),
         "",
         "| Solve rate | Solved | False fixes | Not fixed | Median steps | Median time | Tokens |",
         "|---|---|---|---|---|---|---|",
