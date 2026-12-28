@@ -191,6 +191,12 @@ class DockerSandbox:
         seconds = time.monotonic() - started
         output = reader.text()
         if process.returncode == 125:  # Docker itself failed; the command never ran.
+            if "directory sharing" in output or "file sharing" in output.lower():
+                raise SandboxError(
+                    "Docker was not allowed to share the folder that holds the sandbox copy, so "
+                    "the command was not run. To allow it, open Docker Desktop, go to Settings, "
+                    f"Resources, File sharing, and add this folder:\n{workspace.parent.parent}"
+                )
             raise SandboxError(f"Docker could not start the sandbox: {output[-500:]}")
         timed_out = host_timeout or (
             process.returncode == _KILLED and seconds >= self.limits.seconds

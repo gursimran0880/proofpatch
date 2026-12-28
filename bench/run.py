@@ -26,7 +26,7 @@ from proofpatch.fixtests import FixOptions, run_fix
 from proofpatch.loop import Limits
 from proofpatch.models import DEFAULT_MODEL, build_model
 from proofpatch.report import write_report
-from proofpatch.sandbox import DockerSandbox
+from proofpatch.sandbox import DockerSandbox, SandboxError
 from proofpatch.session import SessionLog
 from proofpatch.textsafe import Redactor
 from proofpatch.workspace import overlay
@@ -108,7 +108,12 @@ def main() -> int:
             continue
         working = scratch / task.name
         shutil.rmtree(working, ignore_errors=True)
-        row = run_task(task, model, sandbox, working, redactor, limits)
+        try:
+            row = run_task(task, model, sandbox, working, redactor, limits)
+        except SandboxError as error:
+            # The computer failed, not the agent. Keep what is done and leave this task open.
+            print(f"{task.name}: not counted, sandbox error: {error}")
+            break
         if row["outcome"] == "model_error":
             # The model service failed, not the agent. Leave the task open, and say so.
             print(f"{task.name}: not counted, model error: {row['error']}")

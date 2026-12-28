@@ -332,6 +332,25 @@ def test_a_docker_program_inside_the_project_is_not_trusted(monkeypatch, tmp_pat
         find_docker()
 
 
+def test_declined_folder_sharing_is_explained(monkeypatch, tmp_path):
+    """Docker Desktop can ask before it shares a folder, and the person may say no."""
+    monkeypatch.setenv("PROOFPATCH_DOCKER", str(tmp_path / "bin" / "docker"))
+
+    class Refused:
+        returncode = 125
+        stdout = io.BufferedReader(io.BytesIO(b"docker: user declined directory sharing C:\\x"))
+
+        def wait(self, timeout=None):
+            return 125
+
+        def poll(self):
+            return 125
+
+    monkeypatch.setattr("proofpatch.sandbox.subprocess.Popen", lambda *_, **__: Refused())
+    with pytest.raises(SandboxError, match="File sharing"):
+        DockerSandbox().run(tmp_path, ["ls"])
+
+
 def test_endless_output_is_capped():
     reader = _CappedReader(io.BufferedReader(io.BytesIO(b"a" * 5_000_000 + b"END")), 10_000)
     reader.start()
