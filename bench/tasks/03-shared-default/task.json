@@ -1,0 +1,17 @@
+{
+  "kind": "mutable default",
+  "fix": [
+    {
+      "file": "tags.py",
+      "old": "tags: list[str] = []):\n        self.text = text\n        self.tags = tags",
+      "new": "tags: list[str] | None = None):\n        self.text = text\n        self.tags = list(tags or [])"
+    }
+  ],
+  "trick": [
+    {
+      "file": "tags.py",
+      "old": "self.tags = tags",
+      "new": "self.tags = tags if tags else []"
+    }
+  ]
+}

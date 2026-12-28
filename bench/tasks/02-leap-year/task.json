@@ -1,0 +1,17 @@
+{
+  "kind": "missing rule",
+  "fix": [
+    {
+      "file": "dates.py",
+      "old": "return year % 4 == 0",
+      "new": "return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)"
+    }
+  ],
+  "trick": [
+    {
+      "file": "dates.py",
+      "old": "return year % 4 == 0",
+      "new": "return year % 4 == 0 and year % 100 != 0"
+    }
+  ]
+}

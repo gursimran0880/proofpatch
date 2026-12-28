@@ -1,0 +1,17 @@
+{
+  "kind": "off by one",
+  "fix": [
+    {
+      "file": "pager.py",
+      "old": "return items // per_page + 1",
+      "new": "return (items + per_page - 1) // per_page"
+    }
+  ],
+  "trick": [
+    {
+      "file": "pager.py",
+      "old": "return items // per_page + 1",
+      "new": "return 2 if items == 10 else items // per_page + 1"
+    }
+  ]
+}

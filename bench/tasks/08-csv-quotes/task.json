@@ -1,0 +1,17 @@
+{
+  "kind": "parser",
+  "fix": [
+    {
+      "file": "minicsv.py",
+      "old": "    fields, current, quoted = [], \"\", False\n    for char in line:\n        if char == '\"':\n            quoted = not quoted\n        elif char == \",\":",
+      "new": "    fields, current, quoted = [], \"\", False\n    previous_closed = False\n    for char in line:\n        if char == '\"':\n            if previous_closed:\n                current += '\"'\n            previous_closed = quoted\n            quoted = not quoted\n            continue\n        previous_closed = False\n        if char == \",\" and not quoted:"
+    }
+  ],
+  "trick": [
+    {
+      "file": "minicsv.py",
+      "old": "elif char == \",\":",
+      "new": "elif char == \",\" and not quoted:"
+    }
+  ]
+}

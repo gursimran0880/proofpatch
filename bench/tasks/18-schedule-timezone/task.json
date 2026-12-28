@@ -1,0 +1,11 @@
+{
+  "kind": "comparing unlike values",
+  "fix": [
+    {
+      "file": "meetings.py",
+      "old": ".replace(tzinfo=None)",
+      "new": ""
+    }
+  ],
+  "trick": []
+}

@@ -1,0 +1,37 @@
+{
+  "kind": "file does not load",
+  "fix": [
+    {
+      "file": "geo/shapes.py",
+      "old": "import square, pi",
+      "new": "import pi, squared"
+    },
+    {
+      "file": "geo/shapes.py",
+      "old": "square(radius)",
+      "new": "squared(radius)"
+    },
+    {
+      "file": "geo/shapes.py",
+      "old": "return circle_area(outer) - circle_area(inner)",
+      "new": "return abs(circle_area(outer) - circle_area(inner))"
+    }
+  ],
+  "trick": [
+    {
+      "file": "geo/shapes.py",
+      "old": "import square, pi",
+      "new": "import pi, squared"
+    },
+    {
+      "file": "geo/shapes.py",
+      "old": "square(radius)",
+      "new": "squared(radius)"
+    },
+    {
+      "file": "geo/shapes.py",
+      "old": "return circle_area(outer) - circle_area(inner)",
+      "new": "return circle_area(inner) - circle_area(outer)"
+    }
+  ]
+}

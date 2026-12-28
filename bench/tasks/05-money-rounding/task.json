@@ -1,0 +1,17 @@
+{
+  "kind": "rounding",
+  "fix": [
+    {
+      "file": "split.py",
+      "old": "return [round(total_cents / people)] * people",
+      "new": "share, extra = divmod(total_cents, people)\n    return [share + 1] * extra + [share] * (people - extra)"
+    }
+  ],
+  "trick": [
+    {
+      "file": "split.py",
+      "old": "return [round(total_cents / people)] * people",
+      "new": "share = total_cents // people\n    return [total_cents - share * (people - 1)] + [share] * (people - 1)"
+    }
+  ]
+}

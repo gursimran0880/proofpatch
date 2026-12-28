@@ -1,0 +1,11 @@
+{
+  "kind": "graph algorithm",
+  "fix": [
+    {
+      "file": "build/graph.py",
+      "old": "        if name in seen:\n            return\n        seen.add(name)\n        done.append(name)\n        for other in needs.get(name, []):\n            visit(other)\n",
+      "new": "        if name in done:\n            return\n        if name in seen:\n            raise CycleError(name)\n        seen.add(name)\n        for other in needs.get(name, []):\n            visit(other)\n        done.append(name)\n"
+    }
+  ],
+  "trick": []
+}

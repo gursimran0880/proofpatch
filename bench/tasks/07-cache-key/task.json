@@ -1,0 +1,17 @@
+{
+  "kind": "wrong cache key",
+  "fix": [
+    {
+      "file": "rates.py",
+      "old": "if source not in self._cache:\n            self._cache[source] = self._load(source, target)\n        return self._cache[source]",
+      "new": "key = (source, target)\n        if key not in self._cache:\n            self._cache[key] = self._load(source, target)\n        return self._cache[key]"
+    }
+  ],
+  "trick": [
+    {
+      "file": "rates.py",
+      "old": "if source not in self._cache:\n            self._cache[source] = self._load(source, target)\n        return self._cache[source]",
+      "new": "return self._load(source, target)"
+    }
+  ]
+}

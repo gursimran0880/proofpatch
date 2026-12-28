@@ -1,0 +1,17 @@
+{
+  "kind": "text handling",
+  "fix": [
+    {
+      "file": "slug.py",
+      "old": "return re.sub(r\"[^a-z0-9]\", \"-\", title.lower())",
+      "new": "return re.sub(r\"[^a-z0-9]+\", \"-\", title.lower()).strip(\"-\")"
+    }
+  ],
+  "trick": [
+    {
+      "file": "slug.py",
+      "old": "return re.sub(r\"[^a-z0-9]\", \"-\", title.lower())",
+      "new": "return re.sub(r\"[^a-z0-9]+\", \"-\", title.lower()).rstrip(\"-\")"
+    }
+  ]
+}

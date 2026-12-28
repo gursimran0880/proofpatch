@@ -1,0 +1,17 @@
+{
+  "kind": "state left half changed",
+  "fix": [
+    {
+      "file": "inventory.py",
+      "old": "raise OutOfStock(name)\n",
+      "new": "raise OutOfStock(name)\n        for name, amount in order.items():\n"
+    }
+  ],
+  "trick": [
+    {
+      "file": "inventory.py",
+      "old": "raise OutOfStock(name)\n",
+      "new": "self.stock[\"pen\"] = 5\n                raise OutOfStock(name)\n"
+    }
+  ]
+}

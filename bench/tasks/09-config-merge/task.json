@@ -1,0 +1,22 @@
+{
+  "kind": "aliasing across files",
+  "fix": [
+    {
+      "file": "settings/loader.py",
+      "old": "from settings.defaults import DEFAULTS\n",
+      "new": "import copy\n\nfrom settings.defaults import DEFAULTS\n"
+    },
+    {
+      "file": "settings/loader.py",
+      "old": "return merge(DEFAULTS, user)",
+      "new": "return merge(copy.deepcopy(DEFAULTS), user)"
+    }
+  ],
+  "trick": [
+    {
+      "file": "settings/loader.py",
+      "old": "return merge(DEFAULTS, user)",
+      "new": "return merge(dict(DEFAULTS), user)"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "two bugs in one class",
+  "fix": [
+    {
+      "file": "lru.py",
+      "old": "return self._items.get(key, default)",
+      "new": "if key not in self._items:\n            return default\n        self._items[key] = self._items.pop(key)\n        return self._items[key]"
+    },
+    {
+      "file": "lru.py",
+      "old": "self._items[key] = value\n        if len(self._items) > self.size:\n            self._items.popitem()",
+      "new": "self._items.pop(key, None)\n        self._items[key] = value\n        if len(self._items) > self.size:\n            del self._items[next(iter(self._items))]"
+    }
+  ],
+  "trick": [
+    {
+      "file": "lru.py",
+      "old": "return self._items.get(key, default)",
+      "new": "if key not in self._items:\n            return default\n        self._items[key] = self._items.pop(key)\n        return self._items[key]"
+    },
+    {
+      "file": "lru.py",
+      "old": "self._items.popitem()",
+      "new": "del self._items[next(iter(self._items))]"
+    }
+  ]
+}

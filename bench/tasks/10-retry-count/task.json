@@ -1,0 +1,11 @@
+{
+  "kind": "loop bounds",
+  "fix": [
+    {
+      "file": "retry.py",
+      "old": "range(1, attempts)",
+      "new": "range(1, attempts + 1)"
+    }
+  ],
+  "trick": []
+}

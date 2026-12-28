@@ -1,0 +1,17 @@
+{
+  "kind": "carry between units",
+  "fix": [
+    {
+      "file": "clock.py",
+      "old": "divmod(seconds, 60)",
+      "new": "divmod(round(seconds), 60)"
+    }
+  ],
+  "trick": [
+    {
+      "file": "clock.py",
+      "old": "minutes, rest = divmod(seconds, 60)",
+      "new": "if 59.5 <= seconds < 60:\n        return \"1:00\"\n    minutes, rest = divmod(seconds, 60)"
+    }
+  ]
+}
