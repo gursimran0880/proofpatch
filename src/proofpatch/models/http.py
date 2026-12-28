@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from collections.abc import Callable
@@ -9,7 +10,7 @@ from typing import Any
 
 import httpx
 
-from proofpatch.models.base import DailyQuotaError, ModelError
+from proofpatch.models.base import BadToolCallError, DailyQuotaError, ModelError
 
 RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 MAX_ATTEMPTS = 5
@@ -29,33 +30,18 @@ def _error_body(response: httpx.Response) -> dict[str, Any]:
     return {"message": error} if isinstance(error, str) else {}
 
 
-def _details(error: dict[str, Any]) -> list[dict[str, Any]]:
-    details = error.get("details")
-    return [d for d in details if isinstance(d, dict)] if isinstance(details, list) else []
+def is_daily_quota(error: dict[str, Any], retry_after: float | None) -> bool:
+    """Groq names the exhausted limit in its message, such as 'tokens per day (TPD)'."""
+    if re.search(r"per day|\b[RT]PD\b", str(error.get("message", ""))):
+        return True
+    return retry_after is not None and retry_after > MAX_WAIT
 
 
-def is_daily_quota(error: dict[str, Any]) -> bool:
-    for detail in _details(error):
-        for violation in detail.get("violations") or []:
-            if (
-                isinstance(violation, dict)
-                and "perday" in str(violation.get("quotaId", "")).lower()
-            ):
-                return True
-    return False
-
-
-def wait_seconds(response: httpx.Response, error: dict[str, Any], attempt: int) -> float:
-    """Use the wait the server asks for, else back off 2, 4, 8... seconds."""
-    asked: float | None = None
-    for detail in _details(error):
-        match = re.fullmatch(r"(\d+(?:\.\d+)?)s", str(detail.get("retryDelay", "")))
-        if match:
-            asked = float(match.group(1)) + 1
-    header = response.headers.get("retry-after", "")
-    if asked is None and header.isdigit():
-        asked = float(header)
-    return min(asked if asked is not None else 2.0**attempt, MAX_WAIT)
+def asked_wait(response: httpx.Response) -> float | None:
+    try:
+        return max(0.0, float(response.headers["retry-after"]))
+    except (KeyError, ValueError):
+        return None
 
 
 class JsonClient:
@@ -81,13 +67,40 @@ class JsonClient:
         self._sleep = sleep
         self._clock = clock
         self._last_sent = float("-inf")
+        # (tokens left, tokens allowed per minute, when we learned it)
+        self._budget: tuple[float, float, float] | None = None
 
     def _pause(self, seconds: float, why: str) -> None:
         self._on_wait(seconds, why)
         self._sleep(seconds)
 
-    def post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _remember_budget(self, response: httpx.Response) -> None:
+        try:
+            left = float(response.headers["x-ratelimit-remaining-tokens"])
+            allowed = float(response.headers["x-ratelimit-limit-tokens"])
+        except (KeyError, ValueError):
+            return
+        self._budget = (left, allowed, self._clock()) if allowed > 0 else None
+
+    def _budget_wait(self, needed: float) -> float:
+        """Seconds until the per-minute token budget has refilled enough for this request.
+
+        Waiting first is better than being refused: refused requests can use up the daily limit.
+        """
+        if self._budget is None:
+            return 0.0
+        left, allowed, when = self._budget
+        available = min(allowed, left + (self._clock() - when) * allowed / 60)
+        return min(MAX_WAIT, max(0.0, (min(needed, allowed) - available) * 60 / allowed))
+
+    def post(
+        self, path: str, payload: dict[str, Any], reply_tokens: int | None = None
+    ) -> dict[str, Any]:
         for attempt in range(1, MAX_ATTEMPTS + 1):
+            if reply_tokens is not None:
+                pause = self._budget_wait(len(json.dumps(payload)) / 4 + reply_tokens)
+                if pause >= 1:
+                    self._pause(pause, "token budget")
             gap = self._last_sent + self._gap - self._clock()
             if gap > 0:
                 self._sleep(gap)
@@ -103,6 +116,7 @@ class JsonClient:
                 self._pause(2.0**attempt, "network problem")
                 continue
 
+            self._remember_budget(response)
             if response.is_success:
                 try:
                     body = response.json()
@@ -114,10 +128,15 @@ class JsonClient:
 
             error_body = _error_body(response)
             message = str(error_body.get("message") or response.reason_phrase)[:300]
-            if response.status_code == 429 and is_daily_quota(error_body):
-                raise DailyQuotaError(f"today's free quota is used up: {message}")
+            if response.status_code == 400 and "failed_generation" in response.text:
+                raise BadToolCallError(f"malformed tool call: {message}")
+            asked = asked_wait(response)
+            if response.status_code == 429 and is_daily_quota(error_body, asked):
+                when = f" Try again in {asked / 60:.0f} minutes." if asked else ""
+                raise DailyQuotaError(f"the free daily quota is used up.{when} {message}")
             if response.status_code not in RETRY_STATUS or last:
                 raise ModelError(f"model server error {response.status_code}: {message}")
             why = "rate limit" if response.status_code == 429 else f"error {response.status_code}"
-            self._pause(wait_seconds(response, error_body, attempt), why)
+            # Wait as long as the server asks, else 2, 4, 8... seconds.
+            self._pause(min(asked + 1 if asked is not None else 2.0**attempt, MAX_WAIT), why)
         raise ModelError("the model server did not answer")

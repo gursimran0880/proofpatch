@@ -16,7 +16,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from proofpatch import __version__
-from proofpatch.config import ConfigError, home, read_gemini_key
+from proofpatch.config import ConfigError, home, read_groq_key
 from proofpatch.evidence import run_tests
 from proofpatch.fixtests import FixOptions, Patch, run_fix
 from proofpatch.loop import Limits
@@ -51,9 +51,9 @@ def build_parser() -> argparse.ArgumentParser:
     fix.add_argument(
         "--model",
         default=os.environ.get("PROOFPATCH_MODEL", DEFAULT_MODEL),
-        help="gemini:<name> or ollama:<name> (default: %(default)s)",
+        help="groq:<name> or ollama:<name> (default: %(default)s)",
     )
-    fix.add_argument("--env-file", type=Path, help="file that holds GEMINI_API_KEY")
+    fix.add_argument("--env-file", type=Path, help="file that holds GROQ_API_KEY")
     fix.add_argument("--image", default=IMAGE, help="your own Docker image with Python and pytest")
     fix.add_argument("--max-steps", type=_positive, default=25, help="requests to the model")
     fix.add_argument("--max-minutes", type=_positive, default=15)
@@ -138,7 +138,7 @@ def fix_tests(args: argparse.Namespace) -> int:
         raise WorkspaceError("PROOFPATCH_HOME may not be inside the project being repaired")
     sandbox = DockerSandbox(args.image, SandboxLimits(args.test_seconds, args.memory))
     sandbox.check()
-    key = read_gemini_key(args.env_file) if args.model.startswith("gemini:") else None
+    key = read_groq_key(args.env_file) if args.model.startswith("groq:") else None
     redactor = Redactor([key] if key else [])
 
     run_id = f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}"
@@ -227,9 +227,9 @@ def doctor_command(_: argparse.Namespace) -> int:
     except SandboxError as error:
         good = False
         print(f"problem  {error}")
-    found = read_gemini_key() is not None
-    print("ok       a Gemini key was found" if found else
-          "note     no Gemini key was found; needed only for gemini models")  # fmt: skip
+    found = read_groq_key() is not None
+    print("ok       a Groq key was found" if found else
+          "note     no Groq key was found; needed only for groq models")  # fmt: skip
     return EXIT_OK if good else EXIT_ERROR
 
 

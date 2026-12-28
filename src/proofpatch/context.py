@@ -15,10 +15,7 @@ def estimate_tokens(messages: list[Message]) -> int:
     total = 0
     for message in messages:
         total += len(message.text) + 16
-        if message.provider_data is not None:
-            total += len(json.dumps(message.provider_data, default=str))
-        else:
-            total += sum(len(json.dumps(c.arguments, default=str)) for c in message.tool_calls)
+        total += sum(len(json.dumps(c.arguments, default=str)) for c in message.tool_calls)
     return total // 4
 
 

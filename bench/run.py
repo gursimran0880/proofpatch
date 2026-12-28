@@ -1,7 +1,7 @@
 """Run the benchmark with a real model in the real Docker sandbox.
 
-    python -m bench.run --name flash-lite --env-file .env
-    python -m bench.run --name flash-lite --env-file .env      # continues where it stopped
+    python -m bench.run --name gpt-oss-120b --env-file .env
+    python -m bench.run --name gpt-oss-120b --env-file .env      # continues where it stopped
 
 One result file per task is written as soon as the task ends, and a finished task is never
 run again under the same name. So a result cannot be quietly replaced by a luckier one.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from bench.tasks import Task, load_tasks
 from proofpatch import __version__
-from proofpatch.config import read_gemini_key
+from proofpatch.config import read_groq_key
 from proofpatch.evidence import run_tests
 from proofpatch.fixtests import FixOptions, run_fix
 from proofpatch.loop import Limits
@@ -92,7 +92,7 @@ def main() -> int:
 
     sandbox = DockerSandbox()
     docker = sandbox.check()
-    key = read_gemini_key(args.env_file) if args.model.startswith("gemini:") else None
+    key = read_groq_key(args.env_file) if args.model.startswith("groq:") else None
     redactor = Redactor([key] if key else [])
     model = build_model(args.model, key, lambda s, why: print(f"    waiting {s:.0f}s: {why}"))
     limits = Limits(max_steps=args.max_steps)

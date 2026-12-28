@@ -35,6 +35,8 @@ _KEY_SHAPES = re.compile(
     r"|AQ\.[0-9A-Za-z_\-]{20,}"
     r"|gh[pousr]_[0-9A-Za-z]{20,}"
     r"|github_pat_[0-9A-Za-z_]{20,}"
+    r"|gsk_[0-9A-Za-z]{20,}"
+    r"|org_[0-9a-z]{20,}"  # Groq puts the account id in its rate limit messages.
     r"|sk-[0-9A-Za-z_\-]{20,}"
     r"|AKIA[0-9A-Z]{16}"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----",

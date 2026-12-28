@@ -145,7 +145,10 @@ def _read_text(path: Path, shown: str) -> str:
 class Toolbox:
     """Runs tools against one workspace copy. It never sees the user's real project."""
 
-    def __init__(self, workspace: Path, runner: CommandRunner) -> None:
+    def __init__(
+        self, workspace: Path, runner: CommandRunner, output_chars: int = MAX_OUTPUT_CHARS
+    ) -> None:
+        self._output_chars = output_chars
         self.workspace = workspace.resolve(strict=True)
         self._runner = runner
         self.last_command: CommandResult | None = None
@@ -193,8 +196,18 @@ class Toolbox:
         chosen = lines[first : first + args.max_lines]
         if not chosen:
             return f"{shown} has {len(lines)} lines; nothing at line {args.start_line}"
-        header = f"{shown}, lines {first + 1}-{first + len(chosen)} of {len(lines)}:"
-        return header + "\n" + shorten("\n".join(chosen), MAX_OUTPUT_CHARS * 2)
+        size, kept = 0, 0
+        for line in chosen:
+            size += len(line) + 1
+            if size > self._output_chars and kept:
+                break
+            kept += 1
+        text = shorten("\n".join(chosen[:kept]), self._output_chars)
+        header = f"{shown}, lines {first + 1}-{first + kept} of {len(lines)}:"
+        more = ""
+        if first + kept < len(lines):
+            more = f"\n[use start_line={first + kept + 1} to read on]"
+        return f"{header}\n{text}{more}"
 
     def _search(self, args: SearchArgs) -> str:
         # Plain text, not a regular expression: a hostile pattern could hang the harness.
@@ -209,7 +222,7 @@ class Toolbox:
                     hits.append(f"{relative}:{number}: {line.strip()[:200]}")
                     if len(hits) == 60:
                         return "\n".join(hits) + "\n[more matches not shown]"
-        return "\n".join(hits) or f"no match for {args.text!r}"
+        return shorten("\n".join(hits), self._output_chars) or f"no match for {args.text!r}"
 
     def _edit_file(self, args: EditFileArgs) -> str:
         shown = normalize(args.path)
@@ -251,4 +264,4 @@ class Toolbox:
         result = self._runner.run(self.workspace, argv)
         self.last_command = result
         status = "timed out" if result.timed_out else f"exit code {result.exit_code}"
-        return f"{status} after {result.seconds:.1f}s\n{shorten(result.output, MAX_OUTPUT_CHARS)}"
+        return f"{status} after {result.seconds:.1f}s\n{shorten(result.output, self._output_chars)}"

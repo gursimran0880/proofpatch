@@ -19,7 +19,7 @@ from proofpatch.models.base import Model
 from proofpatch.permissions import Approver, Policy, deny_when_unattended
 from proofpatch.session import SessionLog
 from proofpatch.textsafe import Redactor, shorten
-from proofpatch.tools import CommandRunner, Toolbox, iter_files
+from proofpatch.tools import MAX_OUTPUT_CHARS, CommandRunner, Toolbox, iter_files
 from proofpatch.workspace import (
     Change,
     find_changes,
@@ -113,22 +113,23 @@ class FixOptions:
     max_attempts: int = 3
 
 
-def _first_message(work: Path, before: TestRun) -> str:
+def _first_message(work: Path, before: TestRun, output_chars: int) -> str:
     files = [relative for relative, _ in iter_files(work)]
     listing = "\n".join(
         f"{name}{'  (protected)' if protection_reason(name) else ''}" for name in files[:150]
     )
     return (
         f"The tests fail. Find the cause and fix it.\n\nProject files:\n{listing}\n\n"
-        f"Output of python -m pytest:\n<test_output>\n{shorten(before.output.strip(), 7_000)}\n"
+        f"Output of python -m pytest:\n<test_output>\n"
+        f"{shorten(before.output.strip(), output_chars)}\n"
         "</test_output>"
     )
 
 
-def _retry_message(problems: list[str], after: TestRun | None) -> str:
+def _retry_message(problems: list[str], after: TestRun | None, output_chars: int) -> str:
     text = "The fix is not proven yet:\n- " + "\n- ".join(problems[:15])
     if after:
-        text += f"\n\n<test_output>\n{shorten(after.output.strip(), 5_000)}\n</test_output>"
+        text += f"\n\n<test_output>\n{shorten(after.output.strip(), output_chars)}\n</test_output>"
     return text + "\n\nKeep working on the source code."
 
 
@@ -171,9 +172,12 @@ def run_fix(
             return report, patch
 
         shutil.copytree(base, work)
+        # One tool result may fill about a third of what the model can see (4 characters a token).
+        window = min(options.limits.context_tokens, model.context_tokens)
+        output_chars = max(1_500, min(MAX_OUTPUT_CHARS, window * 4 // 3))
         loop = AgentLoop(
             model=model,
-            toolbox=Toolbox(work, sandbox),
+            toolbox=Toolbox(work, sandbox, output_chars),
             policy=policy or Policy(),
             log=log,
             limits=options.limits,
@@ -182,7 +186,7 @@ def run_fix(
         )
         messages = [
             Message(role="system", text=SYSTEM_PROMPT),
-            Message(role="user", text=redactor.text(_first_message(work, before))),
+            Message(role="user", text=redactor.text(_first_message(work, before, output_chars))),
         ]
         for attempt in range(1, options.max_attempts + 1):
             result = loop.run(messages)
@@ -216,7 +220,10 @@ def run_fix(
                     report.status = "model_error"
                 break
             messages.append(
-                Message(role="user", text=redactor.text(_retry_message(report.problems, after)))
+                Message(
+                    role="user",
+                    text=redactor.text(_retry_message(report.problems, after, output_chars)),
+                )
             )
         report.steps, report.denied = loop.steps, loop.denied
         report.tool_counts = loop.tool_counts

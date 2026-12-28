@@ -3,32 +3,39 @@ import json
 import httpx
 import pytest
 
-from proofpatch.messages import Message
+from proofpatch.messages import Message, ToolCall
 from proofpatch.models import build_model
-from proofpatch.models.base import DailyQuotaError, ModelError
-from proofpatch.models.gemini import GeminiModel
+from proofpatch.models.base import BadToolCallError, DailyQuotaError, ModelError
+from proofpatch.models.groq import GroqModel
 from proofpatch.models.http import MAX_ATTEMPTS
 from proofpatch.models.ollama import OllamaModel
 from proofpatch.tools import TOOLS
 
-KEY = "AIza" + "k" * 35
-OK = {
-    "candidates": [
-        {
-            "content": {
-                "role": "model",
-                "parts": [
-                    {"text": "thinking...", "thought": True},
-                    {
-                        "functionCall": {"id": "f1", "name": "read_file", "args": {"path": "a.py"}},
-                        "thoughtSignature": "c2ln",
-                    },
-                ],
+KEY = "gsk_" + "k" * 48
+
+
+def reply(arguments='{"path": "a.py"}', **headers):
+    body = {
+        "choices": [
+            {
+                "finish_reason": "tool_calls",
+                "message": {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {"id": "call_1", "type": "function",
+                         "function": {"name": "read_file", "arguments": arguments}}
+                    ],
+                },
             }
-        }
-    ],
-    "usageMetadata": {"promptTokenCount": 7, "candidatesTokenCount": 2, "thoughtsTokenCount": 3},
-}
+        ],
+        "usage": {"prompt_tokens": 7, "completion_tokens": 5},
+    }  # fmt: skip
+    return httpx.Response(200, json=body, headers=headers)
+
+
+def error(status, message="no", headers=None, **extra):
+    return httpx.Response(status, json={"error": {"message": message, **extra}}, headers=headers)
 
 
 class Server:
@@ -43,18 +50,21 @@ class Server:
             raise response
         return response
 
+    def sent(self, index=0):
+        return json.loads(self.requests[index].content)
 
-def gemini(server, waits=None):
+
+def groq(server, waits=None, model="openai/gpt-oss-120b", requests_per_minute=6000):
     now = [0.0]
 
     def sleep(seconds):
         now[0] += seconds
         if waits is not None:
-            waits.append(seconds)
+            waits.append(round(seconds, 2))
 
-    return GeminiModel(
-        "gemini-test", KEY, transport=httpx.MockTransport(server), sleep=sleep,
-        clock=lambda: now[0], requests_per_minute=6000,
+    return GroqModel(
+        model, KEY, transport=httpx.MockTransport(server), sleep=sleep,
+        clock=lambda: now[0], requests_per_minute=requests_per_minute,
     )  # fmt: skip
 
 
@@ -62,120 +72,145 @@ def ask(model, messages=None):
     return model.complete(messages or [Message(role="user", text="hi")], TOOLS)
 
 
-def test_gemini_request_and_reply():
-    server = Server(httpx.Response(200, json=OK))
-    reply = ask(
-        gemini(server), [Message(role="system", text="rules"), Message(role="user", text="hi")]
+def test_groq_request_and_reply():
+    server = Server(reply())
+    answer = ask(
+        groq(server), [Message(role="system", text="rules"), Message(role="user", text="hi")]
     )
-    assert reply.message.text == ""
-    assert reply.message.tool_calls[0].arguments == {"path": "a.py"}
-    assert (reply.usage.input_tokens, reply.usage.output_tokens) == (7, 5)
-    sent = json.loads(server.requests[0].content)
-    assert sent["systemInstruction"]["parts"][0]["text"] == "rules"
-    assert len(sent["contents"]) == 1
-    assert len(sent["tools"][0]["functionDeclarations"]) == 4
+    assert answer.message.tool_calls[0].arguments == {"path": "a.py"}
+    assert (answer.usage.input_tokens, answer.usage.output_tokens) == (7, 5)
+    sent = server.sent()
+    assert str(server.requests[0].url) == "https://api.groq.com/openai/v1/chat/completions"
+    assert sent["model"] == "openai/gpt-oss-120b"
+    assert [m["role"] for m in sent["messages"]] == ["system", "user"]
+    assert len(sent["tools"]) == 4
+    assert sent["include_reasoning"] is False
 
 
-def test_gemini_history_keeps_signatures_and_groups_results():
-    server = Server(httpx.Response(200, json=OK))
-    model = gemini(server)
+def test_groq_history_keeps_calls_and_results_together():
+    server = Server(reply())
+    model = groq(server)
     first = ask(model).message
-    history = [
-        Message(role="user", text="hi"), first,
-        Message(role="tool", text="one", tool_call_id="f1", tool_name="read_file"),
-        Message(role="tool", text="two", tool_call_id="local-9", tool_name="read_file"),
-    ]  # fmt: skip
-    ask(model, history)
-    contents = json.loads(server.requests[1].content)["contents"]
-    assert contents[1] == OK["candidates"][0]["content"]
-    results = [part["functionResponse"] for part in contents[2]["parts"]]
-    assert results[0]["id"] == "f1"
-    assert "id" not in results[1]
+    result = Message(role="tool", text="one", tool_call_id="call_1", tool_name="read_file")
+    ask(model, [Message(role="user", text="hi"), first, result])
+    _, call, answer = server.sent(1)["messages"]
+    assert call["tool_calls"][0]["id"] == answer["tool_call_id"] == "call_1"
+    assert json.loads(call["tool_calls"][0]["function"]["arguments"]) == {"path": "a.py"}
 
 
-def test_key_is_in_a_header_and_never_in_the_url_or_errors():
-    server = Server(httpx.Response(400, json={"error": {"message": "bad"}}))
+def test_arguments_that_are_not_an_object_are_passed_on_but_never_sent_back():
+    server = Server(reply(arguments="{oops"))
+    model = groq(server)
+    message = ask(model).message
+    assert message.tool_calls[0].arguments == "{oops"
+    odd = Message(role="assistant", tool_calls=[ToolCall(id="1", name="x", arguments="{oops")])
+    ask(model, [odd])
+    assert server.sent(1)["messages"][0]["tool_calls"][0]["function"]["arguments"] == "{}"
+
+
+def test_reasoning_settings_match_the_model():
+    server = Server(reply())
+    ask(groq(server, model="qwen/qwen3.8-27b"))
+    assert server.sent()["reasoning_format"] == "hidden"
+    assert "include_reasoning" not in server.sent()
+
+
+def test_key_is_in_a_header_and_never_in_the_url_body_or_errors():
+    server = Server(error(400))
     with pytest.raises(ModelError) as caught:
-        ask(gemini(server))
-    assert server.requests[0].headers["x-goog-api-key"] == KEY
-    assert KEY not in str(server.requests[0].url)
+        ask(groq(server))
+    request = server.requests[0]
+    assert request.headers["authorization"] == f"Bearer {KEY}"
+    assert KEY not in str(request.url) + request.content.decode()
     assert KEY not in repr(caught.value) + repr(caught.value.__cause__)
-
-
-def limited(delay="7s", quota="PerMinute"):
-    return httpx.Response(
-        429,
-        json={"error": {"message": "slow down", "details": [
-            {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
-             "violations": [{"quotaId": f"GenerateRequests{quota}PerProject"}]},
-            {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay},
-        ]}},
-    )  # fmt: skip
 
 
 def test_rate_limit_waits_as_asked_then_succeeds():
     waits = []
-    server = Server(limited(), httpx.Response(200, json=OK))
-    assert ask(gemini(server, waits)).message.tool_calls
+    ask(groq(Server(error(429, headers={"retry-after": "7"}), reply()), waits))
     assert waits == [8.0]
 
 
-def test_retries_are_limited_and_waits_are_capped():
+def test_retries_are_limited():
     waits = []
-    server = Server(limited("9999s"))
+    server = Server(error(429, headers={"retry-after": "60"}))
     with pytest.raises(ModelError, match="429"):
-        ask(gemini(server, waits))
+        ask(groq(server, waits))
     assert len(server.requests) == MAX_ATTEMPTS
-    assert waits == [65.0] * (MAX_ATTEMPTS - 1)
+    assert waits == [61.0] * (MAX_ATTEMPTS - 1)
 
 
-def test_daily_quota_stops_at_once():
+@pytest.mark.parametrize(
+    "response",
+    [
+        error(
+            429, "Rate limit reached on tokens per day (TPD): Limit 200000", {"retry-after": "9"}
+        ),
+        error(429, "Rate limit reached on requests per day (RPD)"),
+        error(429, "slow down", {"retry-after": "1200"}),
+    ],
+)
+def test_daily_quota_stops_at_once(response):
     waits = []
-    server = Server(limited(quota="PerDay"))
-    with pytest.raises(DailyQuotaError):
-        ask(gemini(server, waits))
+    server = Server(response)
+    with pytest.raises(DailyQuotaError, match="daily quota"):
+        ask(groq(server, waits))
     assert (len(server.requests), waits) == (1, [])
+
+
+def test_waits_for_the_token_budget_instead_of_being_refused():
+    waits = []
+    headers = {"x-ratelimit-limit-tokens": "8000", "x-ratelimit-remaining-tokens": "0"}
+    server = Server(reply(**headers))
+    model = groq(server, waits)
+    ask(model)
+    assert waits == []
+    ask(model)
+    needed = len(json.dumps(server.sent(1))) / 4 + 2500
+    assert waits == [pytest.approx(needed * 60 / 8000, abs=0.5)]
+
+
+def test_enough_budget_means_no_wait():
+    waits = []
+    headers = {"x-ratelimit-limit-tokens": "8000", "x-ratelimit-remaining-tokens": "7900"}
+    model = groq(Server(reply(**headers)), waits)
+    ask(model), ask(model)
+    assert [w for w in waits if w >= 1] == []
+
+
+def test_malformed_tool_call_is_its_own_error():
+    server = Server(error(400, "Invalid tool call", failed_generation={"reason": "bad json"}))
+    with pytest.raises(BadToolCallError):
+        ask(groq(server))
+    assert len(server.requests) == 1
 
 
 def test_server_and_network_problems_back_off():
     waits = []
-    server = Server(httpx.Response(503), httpx.ReadTimeout("slow"), httpx.Response(200, json=OK))
-    ask(gemini(server, waits))
+    ask(groq(Server(httpx.Response(503), httpx.ReadTimeout("slow"), reply()), waits))
     assert waits == [2.0, 4.0]
 
 
 def test_client_errors_and_redirects_are_not_followed():
-    for response in (
-        httpx.Response(403),
-        httpx.Response(302, headers={"location": "https://evil.test"}),
-    ):
+    for response in (error(401), httpx.Response(302, headers={"location": "https://evil.test"})):
         server = Server(response)
         with pytest.raises(ModelError):
-            ask(gemini(server))
+            ask(groq(server))
         assert len(server.requests) == 1
 
 
 def test_requests_are_spaced_out():
-    waits, now = [], [0.0]
-
-    def sleep(seconds):
-        waits.append(seconds)
-        now[0] += seconds
-
-    model = GeminiModel(
-        "m", KEY, requests_per_minute=10, sleep=sleep, clock=lambda: now[0],
-        transport=httpx.MockTransport(Server(httpx.Response(200, json=OK))),
-    )  # fmt: skip
+    waits = []
+    model = groq(Server(reply()), waits, requests_per_minute=10)
     ask(model), ask(model)
     assert waits == [6.0]
 
 
-def test_blocked_and_broken_replies():
-    for body in ({}, {"promptFeedback": {"blockReason": "SAFETY"}}):
-        with pytest.raises(ModelError, match="no answer"):
-            ask(gemini(Server(httpx.Response(200, json=body))))
+def test_broken_replies():
+    with pytest.raises(ModelError, match="without a message"):
+        ask(groq(Server(httpx.Response(200, json={"choices": []}))))
     with pytest.raises(ModelError, match="not JSON"):
-        ask(gemini(Server(httpx.Response(200, text="<html>"))))
+        ask(groq(Server(httpx.Response(200, text="<html>"))))
 
 
 def test_ollama_request_and_reply():
@@ -191,11 +226,10 @@ def test_ollama_request_and_reply():
         Message(role="user", text="hi"),
         Message(role="tool", text="out", tool_name="search", tool_call_id="1"),
     ]
-    reply = ask(model, history)
-    assert reply.message.tool_calls[0].name == "search"
-    sent = json.loads(server.requests[0].content)
-    assert sent["messages"][1] == {"role": "tool", "content": "out", "tool_name": "search"}
-    assert sent["stream"] is False
+    answer = ask(model, history)
+    assert answer.message.tool_calls[0].name == "search"
+    assert server.sent()["messages"][1] == {"role": "tool", "content": "out", "tool_name": "search"}
+    assert server.sent()["stream"] is False
 
 
 def test_ollama_not_running():
@@ -204,12 +238,12 @@ def test_ollama_not_running():
         ask(model)
 
 
-@pytest.mark.parametrize("spec", ["gemini", "openai:gpt", "gemini:../../x"])
+@pytest.mark.parametrize("spec", ["groq", "openai:gpt"])
 def test_bad_model_names(spec):
     with pytest.raises(ModelError):
-        build_model(spec, gemini_key="k")
+        build_model(spec, groq_key="k")
 
 
-def test_gemini_needs_a_key():
-    with pytest.raises(ModelError, match="GEMINI_API_KEY"):
-        build_model("gemini:x")
+def test_groq_needs_a_key():
+    with pytest.raises(ModelError, match="GROQ_API_KEY"):
+        build_model("groq:x")

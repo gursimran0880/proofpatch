@@ -54,6 +54,8 @@ def parse_reply(body: dict[str, Any]) -> ModelReply:
 
 
 class OllamaModel:
+    context_tokens = 12_000
+
     def __init__(
         self,
         model: str,

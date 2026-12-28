@@ -2,7 +2,7 @@ import pytest
 
 from proofpatch.loop import AgentLoop, Limits
 from proofpatch.messages import Message
-from proofpatch.models.base import ModelError
+from proofpatch.models.base import BadToolCallError, ModelError
 from proofpatch.models.fake import FakeModel, call, calls, say
 from proofpatch.permissions import Policy
 from proofpatch.session import SessionLog
@@ -110,6 +110,24 @@ def test_model_error_stops_cleanly(tmp_path):
     loop, _, _ = make_loop(tmp_path, [ModelError("server is down")])
     result = loop.run(start())
     assert (result.stop_reason, result.error) == ("model_error", "server is down")
+
+
+def test_malformed_calls_are_retried_a_limited_number_of_times(tmp_path):
+    bad = BadToolCallError("bad json")
+    loop, _, _ = make_loop(tmp_path, [bad, call("read_file", path="calc.py"), say("done")])
+    messages = start()
+    assert loop.run(messages).stop_reason == "finished"
+    assert "malformed" in messages[1].text
+    loop, _, _ = make_loop(tmp_path, [bad] * 5)
+    assert loop.run(start()).stop_reason == "stuck"
+    assert loop.steps == 3
+
+
+def test_context_follows_the_smaller_limit(tmp_path):
+    loop, _, _ = make_loop(tmp_path, [call("read_file", path="calc.py")] * 3 + [say("ok")])
+    loop.model.context_tokens = 40
+    loop.run(start())
+    assert len(loop.model.seen[3]) < 7
 
 
 def test_ask_uses_the_approver_and_no_answer_means_no(tmp_path):

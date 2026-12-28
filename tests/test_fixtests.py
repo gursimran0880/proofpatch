@@ -135,7 +135,7 @@ def test_apply_undoes_everything_if_one_write_fails(tmp_path, monkeypatch):
 def shell(tmp_path, monkeypatch):
     """The real command line with a scripted model and a local runner instead of Docker."""
     monkeypatch.setenv("PROOFPATCH_HOME", str(tmp_path / "home"))
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
 
     class Runner(LocalRunner):
         def __init__(self, *_):
@@ -215,13 +215,11 @@ def test_session_log_is_a_complete_replay(tmp_path):
 
 
 def test_key_file_is_only_read_when_chosen(tmp_path, monkeypatch):
-    from proofpatch.config import read_gemini_key
+    from proofpatch.config import read_groq_key
 
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     monkeypatch.setenv("PROOFPATCH_HOME", str(tmp_path / "home"))
     monkeypatch.chdir(tmp_path)
-    write_files(
-        tmp_path, {".env": "GEMINI_API_KEY=from-project\n", "mine.env": 'GEMINI_API_KEY="k1"'}
-    )
-    assert read_gemini_key() is None
-    assert read_gemini_key(tmp_path / "mine.env") == "k1"
+    write_files(tmp_path, {".env": "GROQ_API_KEY=from-project\n", "mine.env": 'GROQ_API_KEY="k1"'})
+    assert read_groq_key() is None
+    assert read_groq_key(tmp_path / "mine.env") == "k1"

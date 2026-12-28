@@ -46,13 +46,13 @@ def test_no_network(tmp_path):
 
 
 def test_no_keys_no_root_no_capabilities(tmp_path, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "canary-value-1234")
+    monkeypatch.setenv("GROQ_API_KEY", "canary-value-1234")
     code = (
         "import os; print(dict(os.environ), os.getuid()); print(open('/proc/self/status').read())"
     )
     result = python(sandbox(), tmp_path, code)
     assert result.exit_code == 0
-    assert "canary-value-1234" not in result.output and "GEMINI" not in result.output
+    assert "canary-value-1234" not in result.output and "GROQ" not in result.output
     assert "10001" in result.output
     assert "CapEff:\t0000000000000000" in result.output
     assert "NoNewPrivs:\t1" in result.output

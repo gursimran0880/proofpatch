@@ -37,7 +37,7 @@ from proofpatch.workspace import (
 
 from .helpers import BROKEN, LocalRunner, RecordingRunner, make_dir_link, tree, write_files
 
-KEY = "AIza" + "S" * 35
+KEY = "gsk_" + "S" * 48
 
 # --- Untrusted text never changes permissions -------------------------------------------
 
@@ -256,7 +256,7 @@ def test_secret_files_are_not_copied_or_readable(tmp_path):
 
 
 def test_environment_keys_do_not_reach_docker(monkeypatch):
-    for name in ("GEMINI_API_KEY", "GH_TOKEN", "DB_PASSWORD", "AWS_SECRET_ACCESS_KEY"):
+    for name in ("GROQ_API_KEY", "GH_TOKEN", "DB_PASSWORD", "AWS_SECRET_ACCESS_KEY"):
         monkeypatch.setenv(name, KEY)
     assert KEY not in host_environment().values()
 
@@ -267,7 +267,7 @@ def docker_command(monkeypatch, tmp_path):
 
 
 def test_sandbox_command_has_every_restriction(monkeypatch, tmp_path):
-    monkeypatch.setenv("GEMINI_API_KEY", KEY)
+    monkeypatch.setenv("GROQ_API_KEY", KEY)
     command = docker_command(monkeypatch, tmp_path)
     text = " ".join(command)
     for flag in (
@@ -287,6 +287,11 @@ def test_a_comma_in_the_path_cannot_add_mount_options(monkeypatch, tmp_path):
     monkeypatch.setenv("PROOFPATCH_DOCKER", str(tmp_path / "bin" / "docker"))
     with pytest.raises(SandboxError, match="comma"):
         DockerSandbox().command_line("box", folder, ["ls"])
+
+
+def test_common_key_shapes_are_recognised():
+    for key in (KEY, "AIza" + "a" * 35, "ghp_" + "a" * 36, "AKIA" + "A" * 16, "org_" + "0a" * 13):
+        assert Redactor().text(f"x {key} y") == "x [REDACTED] y"
 
 
 def test_keys_are_removed_from_logs_and_tool_results(tmp_path):

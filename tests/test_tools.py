@@ -22,6 +22,14 @@ def test_read_whole_file_part_and_folder(box):
     assert "pkg/b.py" in use(box, "read_file", path="pkg")
 
 
+def test_long_files_are_cut_with_directions(tmp_path):
+    write_files(tmp_path, {"long.py": "".join(f"line = {n}\n" for n in range(1, 101))})
+    box = Toolbox(tmp_path, RecordingRunner(), output_chars=100)
+    text = use(box, "read_file", path="long.py")
+    assert text.startswith("long.py, lines 1-10 of 100:")
+    assert text.endswith("[use start_line=11 to read on]")
+
+
 def test_read_refuses_binary_huge_and_missing(box, tmp_path):
     (tmp_path / "bin.dat").write_bytes(b"\xff\xfe\x00")
     (tmp_path / "big.txt").write_bytes(b"a" * 400_001)

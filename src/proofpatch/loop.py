@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from proofpatch.context import trim
 from proofpatch.messages import Message, ToolCall, Usage
-from proofpatch.models.base import Model, ModelError
+from proofpatch.models.base import BadToolCallError, Model, ModelError
 from proofpatch.permissions import Approver, Decision, Policy, deny_when_unattended
 from proofpatch.session import SessionLog
 from proofpatch.textsafe import Redactor
@@ -53,7 +53,8 @@ class AgentLoop:
 
     def run(self, messages: list[Message]) -> LoopResult:
         """Extend `messages` in place until the model stops calling tools or a limit is hit."""
-        last_signature, repeats, empty_replies = "", 0, 0
+        last_signature, repeats, empty_replies, malformed = "", 0, 0, 0
+        budget = min(self.limits.context_tokens, self.model.context_tokens)
         while True:
             if self.steps >= self.limits.max_steps:
                 return self._stop("step_limit")
@@ -61,7 +62,20 @@ class AgentLoop:
                 return self._stop("time_limit")
             self.steps += 1
             try:
-                reply = self.model.complete(trim(messages, self.limits.context_tokens), TOOLS)
+                reply = self.model.complete(trim(messages, budget), TOOLS)
+            except BadToolCallError as error:
+                malformed += 1
+                self.log.write("bad_tool_call", step=self.steps, error=str(error))
+                if malformed >= 3:
+                    return self._stop("stuck", error="the model kept sending malformed tool calls")
+                messages.append(
+                    Message(
+                        role="user",
+                        text="Your last tool call was malformed. Use one of the listed tools and "
+                        "valid JSON arguments.",
+                    )
+                )
+                continue
             except ModelError as error:
                 return self._stop("model_error", error=self.redactor.text(str(error)))
 

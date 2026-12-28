@@ -21,9 +21,6 @@ class Message(BaseModel):
     # Set on role="tool" only: which call this answers.
     tool_call_id: str | None = None
     tool_name: str | None = None
-    # A provider's own copy of its reply. Gemini rejects a history whose thought signatures
-    # were dropped, so the reply is sent back exactly as it arrived.
-    provider_data: Any = None
 
 
 class Usage(BaseModel):

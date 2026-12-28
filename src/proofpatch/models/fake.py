@@ -31,6 +31,7 @@ def calls(*items: tuple[str, object]) -> Message:
 
 class FakeModel:
     name = "fake:scripted"
+    context_tokens = 30_000
 
     def __init__(self, turns: Sequence[Turn]) -> None:
         self._turns = list(turns)
