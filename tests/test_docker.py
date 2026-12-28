@@ -4,6 +4,7 @@ CI sets PROOFPATCH_REQUIRE_DOCKER=1, which turns a skip into a failure.
 """
 
 import os
+import uuid
 
 import pytest
 
@@ -70,13 +71,16 @@ def test_writes_never_reach_the_host(tmp_path):
     assert tree(tmp_path) == before
 
 
-def test_time_limit_and_no_container_left(tmp_path):
+def test_time_limit_and_no_container_left(tmp_path, monkeypatch):
     box = sandbox(seconds=3)
+    # A known name, so containers from tests running at the same time do not count.
+    mine = uuid.uuid4()
+    monkeypatch.setattr("proofpatch.sandbox.uuid.uuid4", lambda: mine)
     result = python(box, tmp_path, "import time; print('started', flush=True); time.sleep(60)")
     assert result.timed_out
     assert result.seconds < 20
     assert "started" in result.output
-    left = box._client("ps", "-aq", "--filter", "name=proofpatch-").stdout
+    left = box._client("ps", "-aq", "--filter", f"name=proofpatch-{mine.hex[:12]}").stdout
     assert left.strip() == ""
 
 
