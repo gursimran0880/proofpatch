@@ -1,3 +1,131 @@
 # ProofPatch
 
-Repairs failing Python tests in a sandbox and shows the evidence. Work in progress.
+A command-line coding agent that repairs failing Python tests in a locked sandbox and shows the evidence before anything changes.
+
+```console
+$ proofpatch fix-tests broken-shop
+  tests before: 2 passed, 1 failing
+  step 1: read_file shop/cart.py [allow]
+  ...
+  step 4: edit_file shop/discounts.py [allow] edited shop/discounts.py
+  step 5: run_command python -m pytest -q [allow] exit code 0 after 3.2s
+  tests after: 3 passed, 0 failing
+
+Fixed: every failing test now passes and nothing else broke
+Apply this fix to broken-shop? Type yes to continue:
+```
+
+## The problem
+
+A coding agent that says "fixed" may have edited the test, special-cased the test's values, or broken something else. ProofPatch treats the model as an untrusted worker. The model proposes a change, and the harness around it decides what is allowed and what counts as proof.
+
+- **It never edits tests.** Test files and test settings are refused by the permission check, by the edit tool, by the final comparison and again when a fix is applied.
+- **It checks each test, not just the exit code.** Every failing test must pass, and every passing test must still be there and still pass.
+- **You approve first.** The agent works on a copy. Your files change only after you see the diff and type `yes`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    P[Your project] -->|copy, without links or secret files| W[Working copy]
+    W --> T1[Run tests in Docker]
+    T1 --> L{{Agent loop}}
+    L <-->|messages| M[Groq or Ollama model]
+    L -->|tool call| G{Permission check}
+    G -->|allow, or you say yes| X[read, search, edit, run]
+    G -->|deny| L
+    X --> L
+    L --> C[Clean copy + source changes only]
+    C --> T2[Run all tests again in Docker]
+    T2 --> R[Report: diff, before and after]
+    R --> Y{You approve?}
+    Y -->|yes| P
+```
+
+| Part | File |
+|---|---|
+| Agent loop and limits | [loop.py](src/proofpatch/loop.py) |
+| Typed tools | [tools.py](src/proofpatch/tools.py) |
+| Permission check | [permissions.py](src/proofpatch/permissions.py), [guard.py](src/proofpatch/guard.py) |
+| Path and link safety | [paths.py](src/proofpatch/paths.py) |
+| Docker sandbox | [sandbox.py](src/proofpatch/sandbox.py) |
+| Models, retries and token budget | [models/](src/proofpatch/models) |
+| Context trimming and session log | [context.py](src/proofpatch/context.py), [session.py](src/proofpatch/session.py) |
+| Repair workflow and verdict | [fixtests.py](src/proofpatch/fixtests.py), [evidence.py](src/proofpatch/evidence.py) |
+| Approval and applying | [workspace.py](src/proofpatch/workspace.py), [cli.py](src/proofpatch/cli.py) |
+
+## Setup
+
+You need Python 3.11 or newer, [Docker](https://docs.docker.com/get-started/get-docker/), and a model: a free [Groq key](https://console.groq.com/keys) or a local [Ollama](https://ollama.com) model that supports tools.
+
+1. Download the `.whl` file from this repository's Releases page and install it:
+   ```
+   python -m pip install proofpatch-0.1.0-py3-none-any.whl
+   ```
+2. Start Docker, then build the sandbox image. This is the only step that gives the sandbox image network access:
+   ```
+   proofpatch setup
+   ```
+3. For Groq, save your key in the file `.proofpatch/.env` in your home folder:
+   ```
+   GROQ_API_KEY=your-key
+   ```
+4. Check everything, then try the sample project:
+   ```
+   proofpatch doctor
+   proofpatch demo broken-shop
+   proofpatch fix-tests broken-shop
+   ```
+
+Useful options: `--model ollama:<name>`, `--ask` (confirm every edit and command), `--max-steps`, `--memory`, and `--image` for a project that needs more packages than pytest. `proofpatch apply <run-id>` applies an earlier proven fix.
+
+Each run leaves a report, the diff and a full log in `.proofpatch/runs` in your home folder.
+
+## Measured results
+
+<!-- results:start -->
+Benchmark in progress.
+<!-- results:end -->
+
+## Security
+
+Repository files, test output and model output are untrusted. Each rule has tests in [test_security.py](tests/test_security.py), and the sandbox rules are tested with real containers in [test_docker.py](tests/test_docker.py).
+
+| Rule | How |
+|---|---|
+| Text can't change permissions | The policy is frozen, is built from your command line, and sees only the tool name and its validated arguments |
+| No access outside the project | Absolute paths, `..`, drive letters, device names, streams and every link are refused, both before a run and again when a fix is applied |
+| No keys in the sandbox | The container gets no environment from your computer, and files such as `.env` and `*.pem` are never copied |
+| No keys in logs | Known keys and anything shaped like a common key are removed before a line is written |
+| Commands can't do harm | No network, no root, no capabilities, read-only disk, and limits on time, memory, processes and disk. Files a command writes are thrown away |
+| No unprotected fallback | Without Docker, ProofPatch stops and runs nothing |
+| What you approve is what you see | Terminal escape codes and invisible characters are shown as text |
+
+## Known limits
+
+- Python projects that use pytest only. The default image has nothing but pytest.
+- Tests run in the same process as the code they test. A deliberately malicious change could forge a result, so read the diff.
+- Passing tests are not proof of correct code. The benchmark's hidden checks measure how often that matters.
+- A flaky test can make a fix look better or worse than it is, because the tests run once before and once after.
+- Docker shares the computer's Linux kernel. It is strong isolation, not perfect isolation.
+- With Groq, the code the agent reads leaves your computer. Use Ollama to keep it local.
+- Groq's free plan allows 8,000 tokens a minute, so the model sees about 4,500 tokens at a time and large files are read in pieces.
+
+## Development
+
+```
+python -m pip install -e ".[dev]"
+python -m pytest -n auto
+python -m bench.run --name my-run --env-file .env
+python scripts/serve_site.py
+```
+
+Tests use a scripted model, so they are free and repeatable. The last command shows the replay website at http://localhost:3004.
+
+## Credits
+
+The architecture was guided by [Building a Coding Agent From Scratch](https://github.com/decodingai-magazine/building-a-coding-agent-from-scratch-course) by [Decoding AI](https://www.decodingai.com) (Apache 2.0): a headless loop, a permission gate with allow, ask and deny, an isolated workspace, trimming at message boundaries, and a benchmark with reference fixes. ProofPatch is our own implementation and copies no code from the course. The course builds on the Pydantic AI framework; this project has its own loop and providers.
+
+The idea of judging a repair by "failed before, passes now" and "passed before, still passes" comes from [SWE-bench](https://www.swebench.com).
+
+Licensed under [Apache 2.0](LICENSE).
