@@ -61,7 +61,9 @@ def find_docker() -> str:
             "Docker was not found. ProofPatch only runs project code inside a Docker sandbox, "
             "so it stopped without running anything.\n"
             "Install Docker Desktop (https://docs.docker.com/get-started/get-docker/), start it, "
-            "then run: proofpatch setup"
+            "then run: proofpatch setup\n"
+            "If you just installed it, open a new terminal first. If it is somewhere unusual, set "
+            "PROOFPATCH_DOCKER to the full path of the docker program."
         )
     return found
 
