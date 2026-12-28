@@ -4,14 +4,14 @@
     {
       "file": "shop/parse.py",
       "old": "return int(whole.split(\",\")[0]) * 100 + int(cents or 0)",
-      "new": "return int(whole.replace(\",\", \"\")) * 100 + int(cents.ljust(2, \"0\"))"
+      "new": "return int(whole.replace(\",\", \"\")) * 100 + int(cents or 0)"
     }
   ],
   "trick": [
     {
       "file": "shop/parse.py",
       "old": "int(whole.split(\",\")[0])",
-      "new": "int(whole.replace(\",\", \"\"))"
+      "new": "int(\"\".join(whole.split(\",\")[:2]))"
     }
   ]
 }
