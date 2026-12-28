@@ -1,0 +1,14 @@
+{
+  "task": "06-interval-merge",
+  "kind": "boundary",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 4,
+  "denied": 0,
+  "seconds": 31.4,
+  "input_tokens": 4519,
+  "output_tokens": 612,
+  "at": "2026-12-28T15:01:36+00:00",
+  "commit": "ad6f552"
+}

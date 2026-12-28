@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0",
+  "run_id": "07-cache-key",
+  "project": "project",
+  "model": "groq:openai/gpt-oss-120b",
+  "status": "fixed",
+  "explanation": "CAUSE: RateTable cached rates only by source, causing the second conversion to reuse the wrong rate.\nFIX: Updated RateTable.rate to cache rates using a (source, target) tuple as the key.",
+  "stop_reason": "finished",
+  "error": "",
+  "diff": "--- a/rates.py\n+++ b/rates.py\n@@ -5,6 +5,9 @@\n \n     def rate(self, source: str, target: str) -> float:\n         \"\"\"Exchange rate, loaded once for each pair.\"\"\"\n-        if source not in self._cache:\n-            self._cache[source] = self._load(source, target)\n-        return self._cache[source]\n+        # Cache rates per (source, target) pair to avoid returning a stale rate\n+        # when multiple target currencies are queried for the same source.\n+        key = (source, target)\n+        if key not in self._cache:\n+            self._cache[key] = self._load(source, target)\n+        return self._cache[key]",
+  "problems": [],
+  "before": {
+    "passed": 1,
+    "broken": [
+      "tests.test_visible::test_two_targets"
+    ],
+    "exit_code": 1,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 1.89,
+    "output": "F.                                                                       [100%]\n=================================== FAILURES ===================================\n_______________________________ test_two_targets _______________________________\ntests/test_visible.py:9: in test_two_targets\n    assert convert(table, 10, \"EUR\", \"GBP\") == 8.0\nE   AssertionError: assert 11.0 == 8.0\nE    +  where 11.0 = convert(<rates.RateTable object at 0x7f082e5b4050>, 10, 'EUR', 'GBP')\n=========================== short test summary info ============================\nFAILED tests/test_visible.py::test_two_targets - AssertionError: assert 11.0 ...\n1 failed, 1 passed in 0.03s"
+  },
+  "after": {
+    "passed": 2,
+    "broken": [],
+    "exit_code": 0,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 2.65,
+    "output": "..                                                                       [100%]\n2 passed in 0.02s"
+  },
+  "steps": 6,
+  "tool_counts": {
+    "read_file": 3,
+    "edit_file": 1,
+    "run_command": 1
+  },
+  "denied": 0,
+  "input_tokens": 6974,
+  "output_tokens": 755,
+  "seconds": 42.0,
+  "left_out": []
+}

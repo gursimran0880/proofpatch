@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0",
+  "run_id": "03-shared-default",
+  "project": "project",
+  "model": "groq:openai/gpt-oss-120b",
+  "status": "fixed",
+  "explanation": "CAUSE: The default mutable list for tags caused shared state across Note instances.  \nFIX: Changed the default to None and initialize a new list when needed.",
+  "stop_reason": "finished",
+  "error": "",
+  "diff": "--- a/tags.py\n+++ b/tags.py\n@@ -1,7 +1,7 @@\n class Note:\n-    def __init__(self, text: str, tags: list[str] = []):\n+    def __init__(self, text: str, tags: list[str] = None):\n         self.text = text\n-        self.tags = tags\n+        self.tags = tags if tags is not None else []\n \n     def tag(self, name: str) -> None:\n         if name not in self.tags:",
+  "problems": [],
+  "before": {
+    "passed": 1,
+    "broken": [
+      "tests.test_visible::test_notes_do_not_share_tags"
+    ],
+    "exit_code": 1,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 3.19,
+    "output": ".F                                                                       [100%]\n=================================== FAILURES ===================================\n_________________________ test_notes_do_not_share_tags _________________________\ntests/test_visible.py:11: in test_notes_do_not_share_tags\n    assert second.tags == []\nE   AssertionError: assert ['home'] == []\nE     \nE     Left contains one more item: 'home'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_visible.py::test_notes_do_not_share_tags - AssertionError: ...\n1 failed, 1 passed in 0.04s"
+  },
+  "after": {
+    "passed": 2,
+    "broken": [],
+    "exit_code": 0,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 4.7,
+    "output": "..                                                                       [100%]\n2 passed in 0.02s"
+  },
+  "steps": 4,
+  "tool_counts": {
+    "read_file": 1,
+    "edit_file": 1,
+    "run_command": 1
+  },
+  "denied": 0,
+  "input_tokens": 3795,
+  "output_tokens": 343,
+  "seconds": 26.4,
+  "left_out": []
+}

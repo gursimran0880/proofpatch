@@ -1,0 +1,14 @@
+{
+  "task": "08-csv-quotes",
+  "kind": "parser",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 4,
+  "denied": 0,
+  "seconds": 29.7,
+  "input_tokens": 4615,
+  "output_tokens": 683,
+  "at": "2026-12-28T15:02:53+00:00",
+  "commit": "ad6f552"
+}

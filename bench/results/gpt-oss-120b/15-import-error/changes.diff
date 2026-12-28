@@ -1,0 +1,22 @@
+--- a/geo/maths.py
++++ b/geo/maths.py
+@@ -1,7 +1,7 @@
+ from math import pi
+ 
+-__all__ = ["pi", "squared"]
++__all__ = ["pi", "square"]
+ 
+ 
+-def squared(value: float) -> float:
++def square(value: float) -> float:
+     return value * value
+--- a/geo/shapes.py
++++ b/geo/shapes.py
+@@ -7,4 +7,6 @@
+ 
+ def ring_area(outer: float, inner: float) -> float:
+     """Area between two circles. The order of the arguments does not matter."""
+-    return circle_area(outer) - circle_area(inner)
++    # Ensure we always subtract the smaller area from the larger one
++    larger, smaller = (outer, inner) if outer >= inner else (inner, outer)
++    return circle_area(larger) - circle_area(smaller)

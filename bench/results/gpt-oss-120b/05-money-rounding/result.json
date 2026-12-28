@@ -1,0 +1,14 @@
+{
+  "task": "05-money-rounding",
+  "kind": "rounding",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 4,
+  "denied": 0,
+  "seconds": 26.9,
+  "input_tokens": 4088,
+  "output_tokens": 574,
+  "at": "2026-12-28T15:01:02+00:00",
+  "commit": "ad6f552"
+}

@@ -1,0 +1,14 @@
+{
+  "task": "04-slug",
+  "kind": "text handling",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 4,
+  "denied": 0,
+  "seconds": 25.6,
+  "input_tokens": 3834,
+  "output_tokens": 446,
+  "at": "2026-12-28T15:00:33+00:00",
+  "commit": "ad6f552"
+}

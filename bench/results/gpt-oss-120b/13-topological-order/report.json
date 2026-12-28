@@ -1,0 +1,44 @@
+{
+  "version": "0.1.0",
+  "run_id": "13-topological-order",
+  "project": "project",
+  "model": "groq:openai/gpt-oss-120b",
+  "status": "fixed",
+  "explanation": "CAUSE: The original `order` performed a simple DFS that added nodes before visiting dependencies, yielding reverse order and failed to detect cycles.  \nFIX: Reimplemented `order` to perform proper topological sorting with cycle detection using temporary and permanent marks, returning correct order and raising `CycleError` on cycles.",
+  "stop_reason": "finished",
+  "error": "",
+  "diff": "--- a/build/graph.py\n+++ b/build/graph.py\n@@ -3,18 +3,28 @@\n \n \n def order(needs: dict[str, list[str]]) -> list[str]:\n-    \"\"\"Return names so that everything a name needs comes before it.\"\"\"\n-    done: list[str] = []\n-    seen: set[str] = set()\n+    \"\"\"Return names so that everything a name needs comes before it.\n \n-    def visit(name: str) -> None:\n-        if name in seen:\n+    Performs a depth‑first search and returns a topological ordering.\n+    Raises ``CycleError`` if the dependency graph contains a cycle.\n+    \"\"\"\n+    result: list[str] = []\n+    temp_mark: set[str] = set()  # nodes in the current recursion stack\n+    perm_mark: set[str] = set()  # nodes that have been fully processed\n+\n+    def visit(node: str) -> None:\n+        if node in perm_mark:\n             return\n-        seen.add(name)\n-        done.append(name)\n-        for other in needs.get(name, []):\n-            visit(other)\n+        if node in temp_mark:\n+            # Cycle detected\n+            raise CycleError()\n+        temp_mark.add(node)\n+        for dep in needs.get(node, []):\n+            visit(dep)\n+        temp_mark.remove(node)\n+        perm_mark.add(node)\n+        result.append(node)\n \n     for name in needs:\n         visit(name)\n-    return done\n+    return result",
+  "problems": [],
+  "before": {
+    "passed": 0,
+    "broken": [
+      "tests.test_visible::test_chain",
+      "tests.test_visible::test_cycle"
+    ],
+    "exit_code": 1,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 2.04,
+    "output": "FF                                                                       [100%]\n=================================== FAILURES ===================================\n__________________________________ test_chain __________________________________\ntests/test_visible.py:4: in test_chain\n    assert plan({\"app\": [\"lib\"], \"lib\": [\"core\"]}) == \"core -> lib -> app\"\nE   AssertionError: assert 'app -> lib -> core' == 'core -> lib -> app'\nE     \nE     - core -> lib -> app\nE     + app -> lib -> core\n__________________________________ test_cycle __________________________________\ntests/test_visible.py:7: in test_cycle\n    assert plan({\"a\": [\"b\"], \"b\": [\"a\"]}) == \"impossible\"\nE   AssertionError: assert 'a -> b' == 'impossible'\nE     \nE     - impossible\nE     + a -> b\n=========================== short test summary info ============================\nFAILED tests/test_visible.py::test_chain - AssertionError: assert 'app -> lib...\nFAILED tests/test_visible.py::test_cycle - AssertionError: assert 'a -> b' ==...\n2 failed in 0.02s"
+  },
+  "after": {
+    "passed": 2,
+    "broken": [],
+    "exit_code": 0,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 4.4,
+    "output": "..                                                                       [100%]\n2 passed in 0.01s"
+  },
+  "steps": 5,
+  "tool_counts": {
+    "read_file": 2,
+    "edit_file": 1,
+    "run_command": 1
+  },
+  "denied": 0,
+  "input_tokens": 6237,
+  "output_tokens": 984,
+  "seconds": 38.2,
+  "left_out": []
+}

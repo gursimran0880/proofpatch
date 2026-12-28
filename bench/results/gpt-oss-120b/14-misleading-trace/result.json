@@ -1,0 +1,14 @@
+{
+  "task": "14-misleading-trace",
+  "kind": "cause far from the failure",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 6,
+  "denied": 0,
+  "seconds": 35.4,
+  "input_tokens": 7169,
+  "output_tokens": 1108,
+  "at": "2026-12-28T15:12:51+00:00",
+  "commit": "5284dad"
+}

@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 17-lru-cache</p><ul>
+<li>Before: 0 passed, 2 failing (exit code 1)</li>
+<li>After: 2 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 6 steps, 11551 tokens, 62s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: LRU cache used a regular dict and popitem removed arbitrary items; get didn&#x27;t update usage order.
+FIX: Reimplemented LRU using OrderedDict, updating order on get/put and popping the least‑recently used item.</pre>
+<h2>Changes</h2><pre><span class="file">--- a/lru.py</span>
+<span class="file">+++ b/lru.py</span>
+<span class="hunk">@@ -1,18 +1,32 @@</span>
+<span class="add">+from collections import OrderedDict</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class=""> class LRU:</span>
+<span class="">     &quot;&quot;&quot;Keep the `size` most recently used items.&quot;&quot;&quot;</span>
+<span class=""> </span>
+<span class="">     def __init__(self, size: int):</span>
+<span class="">         self.size = size</span>
+<span class="del">-        self._items: dict = {}</span>
+<span class="add">+        self._items: OrderedDict = OrderedDict()</span>
+<span class=""> </span>
+<span class="">     def get(self, key, default=None):</span>
+<span class="del">-        return self._items.get(key, default)</span>
+<span class="add">+        # Retrieve the value and mark the key as recently used.</span>
+<span class="add">+        if key in self._items:</span>
+<span class="add">+            value = self._items[key]</span>
+<span class="add">+            # Move to end to mark as most recently used.</span>
+<span class="add">+            self._items.move_to_end(key)</span>
+<span class="add">+            return value</span>
+<span class="add">+        return default</span>
+<span class=""> </span>
+<span class="">     def put(self, key, value) -&gt; None:</span>
+<span class="add">+        # Insert or update the value, marking it as most recently used.</span>
+<span class="add">+        if key in self._items:</span>
+<span class="add">+            # Update value and move to end.</span>
+<span class="add">+            self._items.move_to_end(key)</span>
+<span class="">         self._items[key] = value</span>
+<span class="add">+        # If we exceed capacity, drop the least recently used (first) item.</span>
+<span class="">         if len(self._items) &gt; self.size:</span>
+<span class="del">-            self._items.popitem()</span>
+<span class="add">+            self._items.popitem(last=False)</span>
+<span class=""> </span>
+<span class="">     def keys(self) -&gt; list:</span>
+<span class="">         &quot;&quot;&quot;Least recently used first.&quot;&quot;&quot;</span>
+<span class="del">-        return list(self._items)</span>
+<span class="add">+        return list(self._items.keys())</span></pre>
+<h2>Tests after</h2><pre>..                                                                       [100%]
+2 passed in 0.01s</pre>
+<h2>Tests before</h2><pre>FF                                                                       [100%]
+=================================== FAILURES ===================================
+____________________________ test_oldest_is_dropped ____________________________
+tests/test_visible.py:12: in test_oldest_is_dropped
+    assert cache.keys() == [&quot;b&quot;, &quot;c&quot;]
+E   AssertionError: assert [&#x27;a&#x27;, &#x27;b&#x27;] == [&#x27;b&#x27;, &#x27;c&#x27;]
+E     
+E     At index 0 diff: &#x27;a&#x27; != &#x27;b&#x27;
+E     Use -v to get more diff
+____________________________ test_get_counts_as_use ____________________________
+tests/test_visible.py:18: in test_get_counts_as_use
+    assert cache.keys() == [&quot;a&quot;, &quot;c&quot;]
+E   AssertionError: assert [&#x27;a&#x27;, &#x27;b&#x27;] == [&#x27;a&#x27;, &#x27;c&#x27;]
+E     
+E     At index 1 diff: &#x27;b&#x27; != &#x27;c&#x27;
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_oldest_is_dropped - AssertionError: assert...
+FAILED tests/test_visible.py::test_get_counts_as_use - AssertionError: assert...
+2 failed in 0.03s</pre></body></html>

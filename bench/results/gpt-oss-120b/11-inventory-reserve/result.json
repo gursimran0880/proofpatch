@@ -1,0 +1,14 @@
+{
+  "task": "11-inventory-reserve",
+  "kind": "state left half changed",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 5,
+  "denied": 0,
+  "seconds": 31.5,
+  "input_tokens": 5943,
+  "output_tokens": 562,
+  "at": "2026-12-28T15:05:04+00:00",
+  "commit": "ad6f552"
+}

@@ -1,0 +1,13 @@
+--- a/split.py
++++ b/split.py
+@@ -5,4 +5,9 @@
+     """
+     if people < 1:
+         raise ValueError("people must be positive")
+-    return [round(total_cents / people)] * people
++    # Use integer division to get the base share for each person.
++    base_share = total_cents // people
++    # The remainder cents need to be distributed one by one to the first few people.
++    remainder = total_cents % people
++    # Larger shares (base_share + 1) come first.
++    return [base_share + 1] * remainder + [base_share] * (people - remainder)

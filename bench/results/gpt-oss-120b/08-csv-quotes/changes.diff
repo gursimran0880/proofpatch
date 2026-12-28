@@ -1,0 +1,30 @@
+--- a/minicsv.py
++++ b/minicsv.py
+@@ -1,13 +1,23 @@
+ def parse_line(line: str) -> list[str]:
+     """Parse one CSV line. Fields may be quoted; "" inside quotes is one quote."""
+-    fields, current, quoted = [], "", False
+-    for char in line:
++    fields: list[str] = []
++    current: str = ""
++    quoted: bool = False
++    i: int = 0
++    while i < len(line):
++        char = line[i]
+         if char == '"':
+-            quoted = not quoted
+-        elif char == ",":
++            # If we're inside quotes and the next character is also a quote, treat it as an escaped quote
++            if quoted and i + 1 < len(line) and line[i + 1] == '"':
++                current += '"'
++                i += 1  # skip the escaped quote
++            else:
++                quoted = not quoted
++        elif char == ',' and not quoted:
+             fields.append(current)
+             current = ""
+         else:
+             current += char
++        i += 1
+     fields.append(current)
+     return fields

@@ -1,0 +1,14 @@
+{
+  "task": "07-cache-key",
+  "kind": "wrong cache key",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 6,
+  "denied": 0,
+  "seconds": 42.0,
+  "input_tokens": 6974,
+  "output_tokens": 755,
+  "at": "2026-12-28T15:02:21+00:00",
+  "commit": "ad6f552"
+}

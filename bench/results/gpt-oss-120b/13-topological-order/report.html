@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 13-topological-order</p><ul>
+<li>Before: 0 passed, 2 failing (exit code 1)</li>
+<li>After: 2 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 5 steps, 7221 tokens, 38s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: The original `order` performed a simple DFS that added nodes before visiting dependencies, yielding reverse order and failed to detect cycles.  
+FIX: Reimplemented `order` to perform proper topological sorting with cycle detection using temporary and permanent marks, returning correct order and raising `CycleError` on cycles.</pre>
+<h2>Changes</h2><pre><span class="file">--- a/build/graph.py</span>
+<span class="file">+++ b/build/graph.py</span>
+<span class="hunk">@@ -3,18 +3,28 @@</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def order(needs: dict[str, list[str]]) -&gt; list[str]:</span>
+<span class="del">-    &quot;&quot;&quot;Return names so that everything a name needs comes before it.&quot;&quot;&quot;</span>
+<span class="del">-    done: list[str] = []</span>
+<span class="del">-    seen: set[str] = set()</span>
+<span class="add">+    &quot;&quot;&quot;Return names so that everything a name needs comes before it.</span>
+<span class=""> </span>
+<span class="del">-    def visit(name: str) -&gt; None:</span>
+<span class="del">-        if name in seen:</span>
+<span class="add">+    Performs a depth‑first search and returns a topological ordering.</span>
+<span class="add">+    Raises ``CycleError`` if the dependency graph contains a cycle.</span>
+<span class="add">+    &quot;&quot;&quot;</span>
+<span class="add">+    result: list[str] = []</span>
+<span class="add">+    temp_mark: set[str] = set()  # nodes in the current recursion stack</span>
+<span class="add">+    perm_mark: set[str] = set()  # nodes that have been fully processed</span>
+<span class="add">+</span>
+<span class="add">+    def visit(node: str) -&gt; None:</span>
+<span class="add">+        if node in perm_mark:</span>
+<span class="">             return</span>
+<span class="del">-        seen.add(name)</span>
+<span class="del">-        done.append(name)</span>
+<span class="del">-        for other in needs.get(name, []):</span>
+<span class="del">-            visit(other)</span>
+<span class="add">+        if node in temp_mark:</span>
+<span class="add">+            # Cycle detected</span>
+<span class="add">+            raise CycleError()</span>
+<span class="add">+        temp_mark.add(node)</span>
+<span class="add">+        for dep in needs.get(node, []):</span>
+<span class="add">+            visit(dep)</span>
+<span class="add">+        temp_mark.remove(node)</span>
+<span class="add">+        perm_mark.add(node)</span>
+<span class="add">+        result.append(node)</span>
+<span class=""> </span>
+<span class="">     for name in needs:</span>
+<span class="">         visit(name)</span>
+<span class="del">-    return done</span>
+<span class="add">+    return result</span></pre>
+<h2>Tests after</h2><pre>..                                                                       [100%]
+2 passed in 0.01s</pre>
+<h2>Tests before</h2><pre>FF                                                                       [100%]
+=================================== FAILURES ===================================
+__________________________________ test_chain __________________________________
+tests/test_visible.py:4: in test_chain
+    assert plan({&quot;app&quot;: [&quot;lib&quot;], &quot;lib&quot;: [&quot;core&quot;]}) == &quot;core -&gt; lib -&gt; app&quot;
+E   AssertionError: assert &#x27;app -&gt; lib -&gt; core&#x27; == &#x27;core -&gt; lib -&gt; app&#x27;
+E     
+E     - core -&gt; lib -&gt; app
+E     + app -&gt; lib -&gt; core
+__________________________________ test_cycle __________________________________
+tests/test_visible.py:7: in test_cycle
+    assert plan({&quot;a&quot;: [&quot;b&quot;], &quot;b&quot;: [&quot;a&quot;]}) == &quot;impossible&quot;
+E   AssertionError: assert &#x27;a -&gt; b&#x27; == &#x27;impossible&#x27;
+E     
+E     - impossible
+E     + a -&gt; b
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_chain - AssertionError: assert &#x27;app -&gt; lib...
+FAILED tests/test_visible.py::test_cycle - AssertionError: assert &#x27;a -&gt; b&#x27; ==...
+2 failed in 0.02s</pre></body></html>

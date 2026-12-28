@@ -1,0 +1,14 @@
+--- a/shop/parse.py
++++ b/shop/parse.py
+@@ -1,5 +1,10 @@
+ def parse_price(text: str) -> int:
+     """Turn a price such as '$1,234.50' into cents."""
++    # Remove surrounding whitespace and leading dollar sign
+     cleaned = text.strip().lstrip("$")
++    # Separate dollars and cents
+     whole, _, cents = cleaned.partition(".")
+-    return int(whole.split(",")[0]) * 100 + int(cents or 0)
++    # Remove any thousands separators
++    whole_number = whole.replace(",", "")
++    # Convert to cents (ensure cents are two digits if needed)
++    return int(whole_number) * 100 + int(cents or 0)

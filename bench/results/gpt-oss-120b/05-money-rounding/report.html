@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 05-money-rounding</p><ul>
+<li>Before: 1 passed, 1 failing (exit code 1)</li>
+<li>After: 2 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 4 steps, 4662 tokens, 27s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: split_bill used rounding, which gave equal shares and failed to distribute remainder cents.  
+FIX: Implemented integer division with remainder distribution, giving larger shares first.</pre>
+<h2>Changes</h2><pre><span class="file">--- a/split.py</span>
+<span class="file">+++ b/split.py</span>
+<span class="hunk">@@ -5,4 +5,9 @@</span>
+<span class="">     &quot;&quot;&quot;</span>
+<span class="">     if people &lt; 1:</span>
+<span class="">         raise ValueError(&quot;people must be positive&quot;)</span>
+<span class="del">-    return [round(total_cents / people)] * people</span>
+<span class="add">+    # Use integer division to get the base share for each person.</span>
+<span class="add">+    base_share = total_cents // people</span>
+<span class="add">+    # The remainder cents need to be distributed one by one to the first few people.</span>
+<span class="add">+    remainder = total_cents % people</span>
+<span class="add">+    # Larger shares (base_share + 1) come first.</span>
+<span class="add">+    return [base_share + 1] * remainder + [base_share] * (people - remainder)</span></pre>
+<h2>Tests after</h2><pre>..                                                                       [100%]
+2 passed in 0.01s</pre>
+<h2>Tests before</h2><pre>.F                                                                       [100%]
+=================================== FAILURES ===================================
+_________________________________ test_uneven __________________________________
+tests/test_visible.py:7: in test_uneven
+    assert split_bill(1000, 3) == [334, 333, 333]
+E   assert [333, 333, 333] == [334, 333, 333]
+E     
+E     At index 0 diff: 333 != 334
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_uneven - assert [333, 333, 333] == [334, 3...
+1 failed, 1 passed in 0.02s</pre></body></html>

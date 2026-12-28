@@ -1,0 +1,13 @@
+--- a/inventory.py
++++ b/inventory.py
+@@ -8,7 +8,10 @@
+ 
+     def reserve(self, order: dict[str, int]) -> None:
+         """Take every item in the order, or none of them."""
++        # First verify that all requested items are available in sufficient quantity.
+         for name, amount in order.items():
+             if self.stock.get(name, 0) < amount:
+                 raise OutOfStock(name)
++        # All items are available; now deduct them from stock.
++        for name, amount in order.items():
+             self.stock[name] -= amount

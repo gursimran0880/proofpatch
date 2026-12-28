@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0",
+  "run_id": "02-leap-year",
+  "project": "project",
+  "model": "groq:openai/gpt-oss-120b",
+  "status": "fixed",
+  "explanation": "CAUSE: The leap year logic only checked divisibility by 4, causing century years like 1900 to be treated as leap years.  \nFIX: Updated `is_leap` to implement the full Gregorian rules (divisible by 400 → leap; divisible by 100 → not leap; otherwise divisible by 4).",
+  "stop_reason": "finished",
+  "error": "",
+  "diff": "--- a/dates.py\n+++ b/dates.py\n@@ -2,7 +2,15 @@\n \n \n def is_leap(year: int) -> bool:\n-    \"\"\"Gregorian leap years.\"\"\"\n+    \"\"\"Gregorian leap years.\n+\n+    A year is a leap year if it is divisible by 4,\n+    except for years that are divisible by 100 unless they are also divisible by 400.\n+    \"\"\"\n+    if year % 400 == 0:\n+        return True\n+    if year % 100 == 0:\n+        return False\n     return year % 4 == 0\n \n ",
+  "problems": [],
+  "before": {
+    "passed": 2,
+    "broken": [
+      "tests.test_visible::test_century_is_not_leap"
+    ],
+    "exit_code": 1,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 5.83,
+    "output": ".F.                                                                      [100%]\n=================================== FAILURES ===================================\n___________________________ test_century_is_not_leap ___________________________\ntests/test_visible.py:7: in test_century_is_not_leap\n    assert days_in_month(1900, 2) == 28\nE   assert 29 == 28\nE    +  where 29 = days_in_month(1900, 2)\n=========================== short test summary info ============================\nFAILED tests/test_visible.py::test_century_is_not_leap - assert 29 == 28\n1 failed, 2 passed in 0.05s"
+  },
+  "after": {
+    "passed": 3,
+    "broken": [],
+    "exit_code": 0,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 6.14,
+    "output": "...                                                                      [100%]\n3 passed in 0.03s"
+  },
+  "steps": 5,
+  "tool_counts": {
+    "read_file": 2,
+    "edit_file": 1,
+    "run_command": 1
+  },
+  "denied": 0,
+  "input_tokens": 5646,
+  "output_tokens": 473,
+  "seconds": 36.7,
+  "left_out": []
+}

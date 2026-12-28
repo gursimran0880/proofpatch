@@ -1,0 +1,9 @@
+--- a/settings/loader.py
++++ b/settings/loader.py
+@@ -12,4 +12,5 @@
+ 
+ 
+ def load(user: dict) -> dict:
+-    return merge(DEFAULTS, user)
++    from copy import deepcopy
++    return merge(deepcopy(DEFAULTS), user)

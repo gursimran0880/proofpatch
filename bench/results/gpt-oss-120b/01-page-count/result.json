@@ -1,0 +1,14 @@
+{
+  "task": "01-page-count",
+  "kind": "off by one",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 4,
+  "denied": 0,
+  "seconds": 27.9,
+  "input_tokens": 4111,
+  "output_tokens": 501,
+  "at": "2026-12-28T14:58:55+00:00",
+  "commit": "ad6f552"
+}

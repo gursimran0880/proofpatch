@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 12-time-format</p><ul>
+<li>Before: 2 passed, 1 failing (exit code 1)</li>
+<li>After: 3 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 4 steps, 5043 tokens, 30s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: The function rounded only the seconds component, causing &quot;0:60&quot; for 59.7 seconds instead of rolling over to a full minute.  
+FIX: Rounded the total seconds first, then computed hours, minutes, and seconds from that total, ensuring proper minute/hour rollover.</pre>
+<h2>Changes</h2><pre><span class="file">--- a/clock.py</span>
+<span class="file">+++ b/clock.py</span>
+<span class="hunk">@@ -1,7 +1,11 @@</span>
+<span class=""> def format_duration(seconds: float) -&gt; str:</span>
+<span class="">     &quot;&quot;&quot;Format as M:SS, or H:MM:SS from one hour. Rounds to the nearest second.&quot;&quot;&quot;</span>
+<span class="del">-    minutes, rest = divmod(seconds, 60)</span>
+<span class="del">-    hours, minutes = divmod(int(minutes), 60)</span>
+<span class="add">+    # Round to the nearest whole second first to handle cases like 59.7 -&gt; 60 seconds</span>
+<span class="add">+    total_seconds = int(round(seconds))</span>
+<span class="add">+    hours = total_seconds // 3600</span>
+<span class="add">+    remainder = total_seconds % 3600</span>
+<span class="add">+    minutes = remainder // 60</span>
+<span class="add">+    secs = remainder % 60</span>
+<span class="">     if hours:</span>
+<span class="del">-        return f&quot;{hours}:{minutes:02d}:{round(rest):02d}&quot;</span>
+<span class="del">-    return f&quot;{minutes}:{round(rest):02d}&quot;</span>
+<span class="add">+        return f&quot;{hours}:{minutes:02d}:{secs:02d}&quot;</span>
+<span class="add">+    return f&quot;{minutes}:{secs:02d}&quot;</span></pre>
+<h2>Tests after</h2><pre>...                                                                      [100%]
+3 passed in 0.01s</pre>
+<h2>Tests before</h2><pre>..F                                                                      [100%]
+=================================== FAILURES ===================================
+__________________________ test_rounds_up_to_a_minute __________________________
+tests/test_visible.py:10: in test_rounds_up_to_a_minute
+    assert format_duration(59.7) == &quot;1:00&quot;
+E   AssertionError: assert &#x27;0:60&#x27; == &#x27;1:00&#x27;
+E     
+E     - 1:00
+E     + 0:60
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_rounds_up_to_a_minute - AssertionError: as...
+1 failed, 2 passed in 0.02s</pre></body></html>

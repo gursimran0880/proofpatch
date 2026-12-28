@@ -1,0 +1,41 @@
+--- a/build/graph.py
++++ b/build/graph.py
+@@ -3,18 +3,28 @@
+ 
+ 
+ def order(needs: dict[str, list[str]]) -> list[str]:
+-    """Return names so that everything a name needs comes before it."""
+-    done: list[str] = []
+-    seen: set[str] = set()
++    """Return names so that everything a name needs comes before it.
+ 
+-    def visit(name: str) -> None:
+-        if name in seen:
++    Performs a depth‑first search and returns a topological ordering.
++    Raises ``CycleError`` if the dependency graph contains a cycle.
++    """
++    result: list[str] = []
++    temp_mark: set[str] = set()  # nodes in the current recursion stack
++    perm_mark: set[str] = set()  # nodes that have been fully processed
++
++    def visit(node: str) -> None:
++        if node in perm_mark:
+             return
+-        seen.add(name)
+-        done.append(name)
+-        for other in needs.get(name, []):
+-            visit(other)
++        if node in temp_mark:
++            # Cycle detected
++            raise CycleError()
++        temp_mark.add(node)
++        for dep in needs.get(node, []):
++            visit(dep)
++        temp_mark.remove(node)
++        perm_mark.add(node)
++        result.append(node)
+ 
+     for name in needs:
+         visit(name)
+-    return done
++    return result

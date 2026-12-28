@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 14-misleading-trace</p><ul>
+<li>Before: 1 passed, 1 failing (exit code 1)</li>
+<li>After: 2 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 6 steps, 8277 tokens, 35s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: parse_price incorrectly handled prices with commas, only using the first segment before the comma.  
+FIX: Updated parse_price to remove all commas from the whole dollar part before converting to cents.</pre>
+<h2>Changes</h2><pre><span class="file">--- a/shop/parse.py</span>
+<span class="file">+++ b/shop/parse.py</span>
+<span class="hunk">@@ -1,5 +1,10 @@</span>
+<span class=""> def parse_price(text: str) -&gt; int:</span>
+<span class="">     &quot;&quot;&quot;Turn a price such as &#x27;$1,234.50&#x27; into cents.&quot;&quot;&quot;</span>
+<span class="add">+    # Remove surrounding whitespace and leading dollar sign</span>
+<span class="">     cleaned = text.strip().lstrip(&quot;$&quot;)</span>
+<span class="add">+    # Separate dollars and cents</span>
+<span class="">     whole, _, cents = cleaned.partition(&quot;.&quot;)</span>
+<span class="del">-    return int(whole.split(&quot;,&quot;)[0]) * 100 + int(cents or 0)</span>
+<span class="add">+    # Remove any thousands separators</span>
+<span class="add">+    whole_number = whole.replace(&quot;,&quot;, &quot;&quot;)</span>
+<span class="add">+    # Convert to cents (ensure cents are two digits if needed)</span>
+<span class="add">+    return int(whole_number) * 100 + int(cents or 0)</span></pre>
+<h2>Tests after</h2><pre>..                                                                       [100%]
+2 passed in 0.02s</pre>
+<h2>Tests before</h2><pre>.F                                                                       [100%]
+=================================== FAILURES ===================================
+________________________________ test_thousands ________________________________
+tests/test_visible.py:7: in test_thousands
+    assert invoice([&quot;$1,234.50&quot;], 10) == {&quot;net&quot;: 123450, &quot;total&quot;: 135795}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+shop/invoice.py:9: in invoice
+    raise RuntimeError(&quot;tax module returned an impossible total&quot;)
+E   RuntimeError: tax module returned an impossible total
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_thousands - RuntimeError: tax module retur...
+1 failed, 1 passed in 0.03s</pre></body></html>

@@ -1,0 +1,14 @@
+{
+  "task": "17-lru-cache",
+  "kind": "two bugs in one class",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 6,
+  "denied": 0,
+  "seconds": 62.1,
+  "input_tokens": 9709,
+  "output_tokens": 1842,
+  "at": "2026-12-28T15:15:00+00:00",
+  "commit": "5284dad"
+}

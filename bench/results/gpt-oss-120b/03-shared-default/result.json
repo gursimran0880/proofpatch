@@ -1,0 +1,14 @@
+{
+  "task": "03-shared-default",
+  "kind": "mutable default",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 4,
+  "denied": 0,
+  "seconds": 19.7,
+  "input_tokens": 3879,
+  "output_tokens": 389,
+  "at": "2026-12-28T15:12:15+00:00",
+  "commit": "5284dad"
+}

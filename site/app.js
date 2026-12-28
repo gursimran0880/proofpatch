@@ -123,7 +123,7 @@
       make("p", "cap", `planted bugs solved by ${set.model.replace(/^groq:/, "")}, a free model on Groq`),
       make("dl", "", stat("False fixes", set.false_fixes), stat("Median steps", set.median_steps), stat("Median time", `${Math.round(set.median_seconds)}s`)));
     const missing = set.tasks_total - set.tasks_run;
-    $("results-note").textContent = `${plural(set.tasks_run, "small project")}, one attempt each, at most ${set.max_steps} steps. ` +
+    $("results-note").textContent = `${plural(set.tasks_run, "small project")}, one counted attempt each (shared default ran twice, after its hidden check was corrected), at most ${set.max_steps} steps. ` +
       "Solved means the visible tests and the hidden checks pass. A false fix passes only the visible ones." +
       (missing ? ` ${plural(missing, "project")} not run yet.` : "");
     const most = Math.max(...set.tasks.map((task) => task.steps));

@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0",
+  "run_id": "05-money-rounding",
+  "project": "project",
+  "model": "groq:openai/gpt-oss-120b",
+  "status": "fixed",
+  "explanation": "CAUSE: split_bill used rounding, which gave equal shares and failed to distribute remainder cents.  \nFIX: Implemented integer division with remainder distribution, giving larger shares first.",
+  "stop_reason": "finished",
+  "error": "",
+  "diff": "--- a/split.py\n+++ b/split.py\n@@ -5,4 +5,9 @@\n     \"\"\"\n     if people < 1:\n         raise ValueError(\"people must be positive\")\n-    return [round(total_cents / people)] * people\n+    # Use integer division to get the base share for each person.\n+    base_share = total_cents // people\n+    # The remainder cents need to be distributed one by one to the first few people.\n+    remainder = total_cents % people\n+    # Larger shares (base_share + 1) come first.\n+    return [base_share + 1] * remainder + [base_share] * (people - remainder)",
+  "problems": [],
+  "before": {
+    "passed": 1,
+    "broken": [
+      "tests.test_visible::test_uneven"
+    ],
+    "exit_code": 1,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 5.72,
+    "output": ".F                                                                       [100%]\n=================================== FAILURES ===================================\n_________________________________ test_uneven __________________________________\ntests/test_visible.py:7: in test_uneven\n    assert split_bill(1000, 3) == [334, 333, 333]\nE   assert [333, 333, 333] == [334, 333, 333]\nE     \nE     At index 0 diff: 333 != 334\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_visible.py::test_uneven - assert [333, 333, 333] == [334, 3...\n1 failed, 1 passed in 0.02s"
+  },
+  "after": {
+    "passed": 2,
+    "broken": [],
+    "exit_code": 0,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 2.64,
+    "output": "..                                                                       [100%]\n2 passed in 0.01s"
+  },
+  "steps": 4,
+  "tool_counts": {
+    "read_file": 1,
+    "edit_file": 1,
+    "run_command": 1
+  },
+  "denied": 0,
+  "input_tokens": 4088,
+  "output_tokens": 574,
+  "seconds": 26.9,
+  "left_out": []
+}

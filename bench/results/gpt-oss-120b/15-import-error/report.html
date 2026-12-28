@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 15-import-error</p><ul>
+<li>Before: 0 passed, 1 failing (exit code 1)</li>
+<li>After: 2 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 7 steps, 9328 tokens, 41s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: shapes imported a non‑existent `square` function and ring_area subtracted in the wrong order.  
+FIX: Restored proper `square` function in maths.py and updated ring_area to always subtract the smaller circle area from the larger.</pre>
+<h2>Changes</h2><pre><span class="file">--- a/geo/maths.py</span>
+<span class="file">+++ b/geo/maths.py</span>
+<span class="hunk">@@ -1,7 +1,7 @@</span>
+<span class=""> from math import pi</span>
+<span class=""> </span>
+<span class="del">-__all__ = [&quot;pi&quot;, &quot;squared&quot;]</span>
+<span class="add">+__all__ = [&quot;pi&quot;, &quot;square&quot;]</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class="del">-def squared(value: float) -&gt; float:</span>
+<span class="add">+def square(value: float) -&gt; float:</span>
+<span class="">     return value * value</span>
+<span class="file">--- a/geo/shapes.py</span>
+<span class="file">+++ b/geo/shapes.py</span>
+<span class="hunk">@@ -7,4 +7,6 @@</span>
+<span class=""> </span>
+<span class=""> def ring_area(outer: float, inner: float) -&gt; float:</span>
+<span class="">     &quot;&quot;&quot;Area between two circles. The order of the arguments does not matter.&quot;&quot;&quot;</span>
+<span class="del">-    return circle_area(outer) - circle_area(inner)</span>
+<span class="add">+    # Ensure we always subtract the smaller area from the larger one</span>
+<span class="add">+    larger, smaller = (outer, inner) if outer &gt;= inner else (inner, outer)</span>
+<span class="add">+    return circle_area(larger) - circle_area(smaller)</span></pre>
+<h2>Tests after</h2><pre>..                                                                       [100%]
+2 passed in 0.01s</pre>
+<h2>Tests before</h2><pre>==================================== ERRORS ====================================
+____________________ ERROR collecting tests/test_visible.py ____________________
+ImportError while importing test module &#x27;/work/tests/test_visible.py&#x27;.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_visible.py:2: in &lt;module&gt;
+    from geo.shapes import circle_area, ring_area
+geo/shapes.py:1: in &lt;module&gt;
+    from geo.maths import square, pi
+E   ImportError: cannot import name &#x27;square&#x27; from &#x27;geo.maths&#x27; (/work/geo/maths.py)
+=========================== short test summary info ============================
+ERROR tests/test_visible.py
+1 error in 0.03s</pre></body></html>

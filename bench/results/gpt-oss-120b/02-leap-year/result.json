@@ -1,0 +1,14 @@
+{
+  "task": "02-leap-year",
+  "kind": "missing rule",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 5,
+  "denied": 0,
+  "seconds": 36.7,
+  "input_tokens": 5646,
+  "output_tokens": 473,
+  "at": "2026-12-28T14:59:35+00:00",
+  "commit": "ad6f552"
+}

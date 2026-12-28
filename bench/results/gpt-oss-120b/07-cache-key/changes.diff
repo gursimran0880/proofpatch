@@ -1,0 +1,15 @@
+--- a/rates.py
++++ b/rates.py
+@@ -5,6 +5,9 @@
+ 
+     def rate(self, source: str, target: str) -> float:
+         """Exchange rate, loaded once for each pair."""
+-        if source not in self._cache:
+-            self._cache[source] = self._load(source, target)
+-        return self._cache[source]
++        # Cache rates per (source, target) pair to avoid returning a stale rate
++        # when multiple target currencies are queried for the same source.
++        key = (source, target)
++        if key not in self._cache:
++            self._cache[key] = self._load(source, target)
++        return self._cache[key]

@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 08-csv-quotes</p><ul>
+<li>Before: 2 passed, 1 failing (exit code 1)</li>
+<li>After: 3 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 4 steps, 5298 tokens, 30s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: The parser treated commas inside quoted fields as separators and didn&#x27;t handle escaped quotes.
+FIX: Rewrote parse_line to respect quoting, ignore commas when quoted, and support escaped double quotes.</pre>
+<h2>Changes</h2><pre><span class="file">--- a/minicsv.py</span>
+<span class="file">+++ b/minicsv.py</span>
+<span class="hunk">@@ -1,13 +1,23 @@</span>
+<span class=""> def parse_line(line: str) -&gt; list[str]:</span>
+<span class="">     &quot;&quot;&quot;Parse one CSV line. Fields may be quoted; &quot;&quot; inside quotes is one quote.&quot;&quot;&quot;</span>
+<span class="del">-    fields, current, quoted = [], &quot;&quot;, False</span>
+<span class="del">-    for char in line:</span>
+<span class="add">+    fields: list[str] = []</span>
+<span class="add">+    current: str = &quot;&quot;</span>
+<span class="add">+    quoted: bool = False</span>
+<span class="add">+    i: int = 0</span>
+<span class="add">+    while i &lt; len(line):</span>
+<span class="add">+        char = line[i]</span>
+<span class="">         if char == &#x27;&quot;&#x27;:</span>
+<span class="del">-            quoted = not quoted</span>
+<span class="del">-        elif char == &quot;,&quot;:</span>
+<span class="add">+            # If we&#x27;re inside quotes and the next character is also a quote, treat it as an escaped quote</span>
+<span class="add">+            if quoted and i + 1 &lt; len(line) and line[i + 1] == &#x27;&quot;&#x27;:</span>
+<span class="add">+                current += &#x27;&quot;&#x27;</span>
+<span class="add">+                i += 1  # skip the escaped quote</span>
+<span class="add">+            else:</span>
+<span class="add">+                quoted = not quoted</span>
+<span class="add">+        elif char == &#x27;,&#x27; and not quoted:</span>
+<span class="">             fields.append(current)</span>
+<span class="">             current = &quot;&quot;</span>
+<span class="">         else:</span>
+<span class="">             current += char</span>
+<span class="add">+        i += 1</span>
+<span class="">     fields.append(current)</span>
+<span class="">     return fields</span></pre>
+<h2>Tests after</h2><pre>...                                                                      [100%]
+3 passed in 0.01s</pre>
+<h2>Tests before</h2><pre>.F.                                                                      [100%]
+=================================== FAILURES ===================================
+_____________________________ test_comma_in_quotes _____________________________
+tests/test_visible.py:7: in test_comma_in_quotes
+    assert parse_line(&#x27;a,&quot;b,c&quot;,d&#x27;) == [&quot;a&quot;, &quot;b,c&quot;, &quot;d&quot;]
+E   AssertionError: assert [&#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27;, &#x27;d&#x27;] == [&#x27;a&#x27;, &#x27;b,c&#x27;, &#x27;d&#x27;]
+E     
+E     At index 1 diff: &#x27;b&#x27; != &#x27;b,c&#x27;
+E     Left contains one more item: &#x27;d&#x27;
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_comma_in_quotes - AssertionError: assert [...
+1 failed, 2 passed in 0.03s</pre></body></html>

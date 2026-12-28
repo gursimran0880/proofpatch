@@ -1,0 +1,14 @@
+{
+  "task": "10-retry-count",
+  "kind": "loop bounds",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 5,
+  "denied": 0,
+  "seconds": 35.8,
+  "input_tokens": 6078,
+  "output_tokens": 964,
+  "at": "2026-12-28T15:04:30+00:00",
+  "commit": "ad6f552"
+}

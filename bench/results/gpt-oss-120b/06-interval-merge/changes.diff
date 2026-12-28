@@ -1,0 +1,15 @@
+--- a/intervals.py
++++ b/intervals.py
+@@ -2,8 +2,10 @@
+     """Merge intervals that overlap or touch. The result is sorted."""
+     merged: list[tuple[int, int]] = []
+     for start, end in sorted(intervals):
+-        if merged and start < merged[-1][1]:
+-            merged[-1] = (merged[-1][0], end)
++        # Merge when intervals overlap or touch (start <= previous end)
++        if merged and start <= merged[-1][1]:
++            # Extend the previous interval to the farthest end
++            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+         else:
+             merged.append((start, end))
+     return merged

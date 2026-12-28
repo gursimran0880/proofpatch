@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 03-shared-default</p><ul>
+<li>Before: 1 passed, 1 failing (exit code 1)</li>
+<li>After: 2 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 4 steps, 4138 tokens, 26s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: The default mutable list for tags caused shared state across Note instances.  
+FIX: Changed the default to None and initialize a new list when needed.</pre>
+<h2>Changes</h2><pre><span class="file">--- a/tags.py</span>
+<span class="file">+++ b/tags.py</span>
+<span class="hunk">@@ -1,7 +1,7 @@</span>
+<span class=""> class Note:</span>
+<span class="del">-    def __init__(self, text: str, tags: list[str] = []):</span>
+<span class="add">+    def __init__(self, text: str, tags: list[str] = None):</span>
+<span class="">         self.text = text</span>
+<span class="del">-        self.tags = tags</span>
+<span class="add">+        self.tags = tags if tags is not None else []</span>
+<span class=""> </span>
+<span class="">     def tag(self, name: str) -&gt; None:</span>
+<span class="">         if name not in self.tags:</span></pre>
+<h2>Tests after</h2><pre>..                                                                       [100%]
+2 passed in 0.02s</pre>
+<h2>Tests before</h2><pre>.F                                                                       [100%]
+=================================== FAILURES ===================================
+_________________________ test_notes_do_not_share_tags _________________________
+tests/test_visible.py:11: in test_notes_do_not_share_tags
+    assert second.tags == []
+E   AssertionError: assert [&#x27;home&#x27;] == []
+E     
+E     Left contains one more item: &#x27;home&#x27;
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_notes_do_not_share_tags - AssertionError: ...
+1 failed, 1 passed in 0.04s</pre></body></html>

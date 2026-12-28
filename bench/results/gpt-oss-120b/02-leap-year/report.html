@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ProofPatch: project</title><style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--fg:#1d2320;--soft:#5d6762;--line:#d9ded9;--card:#fff;
+--add:#1c6b3c;--addbg:#e6f4ea;--del:#a3262a;--delbg:#fbeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--fg:#e6ebe7;--soft:#9aa59f;--line:#2f3733;
+--card:#1b211e;--add:#8fd6a8;--addbg:#17301f;--del:#f0a3a3;--delbg:#371c1d}}
+body{margin:0 auto;padding:2rem 1rem;max-width:60rem;background:var(--bg);color:var(--fg);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.1rem;
+margin-top:2rem}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace}.soft{color:var(--soft)}
+pre span{display:inline-block;min-width:100%}.add{color:var(--add);background:var(--addbg)}
+.del{color:var(--del);background:var(--delbg)}.hunk,.file{color:var(--soft)}
+</style>
+</head><body><h1>Fixed: every failing test now passes and nothing else broke</h1>
+<p class="soft">Project project, run 02-leap-year</p><ul>
+<li>Before: 2 passed, 1 failing (exit code 1)</li>
+<li>After: 3 passed, 0 failing (exit code 0)</li>
+<li>Model: groq:openai/gpt-oss-120b, 5 steps, 6119 tokens, 37s</li>
+</ul>
+<h2>What the model says</h2><p class='soft'>Written by the model. The test results are the evidence.</p><pre>CAUSE: The leap year logic only checked divisibility by 4, causing century years like 1900 to be treated as leap years.  
+FIX: Updated `is_leap` to implement the full Gregorian rules (divisible by 400 → leap; divisible by 100 → not leap; otherwise divisible by 4).</pre>
+<h2>Changes</h2><pre><span class="file">--- a/dates.py</span>
+<span class="file">+++ b/dates.py</span>
+<span class="hunk">@@ -2,7 +2,15 @@</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def is_leap(year: int) -&gt; bool:</span>
+<span class="del">-    &quot;&quot;&quot;Gregorian leap years.&quot;&quot;&quot;</span>
+<span class="add">+    &quot;&quot;&quot;Gregorian leap years.</span>
+<span class="add">+</span>
+<span class="add">+    A year is a leap year if it is divisible by 4,</span>
+<span class="add">+    except for years that are divisible by 100 unless they are also divisible by 400.</span>
+<span class="add">+    &quot;&quot;&quot;</span>
+<span class="add">+    if year % 400 == 0:</span>
+<span class="add">+        return True</span>
+<span class="add">+    if year % 100 == 0:</span>
+<span class="add">+        return False</span>
+<span class="">     return year % 4 == 0</span>
+<span class=""> </span>
+<span class=""> </span></pre>
+<h2>Tests after</h2><pre>...                                                                      [100%]
+3 passed in 0.03s</pre>
+<h2>Tests before</h2><pre>.F.                                                                      [100%]
+=================================== FAILURES ===================================
+___________________________ test_century_is_not_leap ___________________________
+tests/test_visible.py:7: in test_century_is_not_leap
+    assert days_in_month(1900, 2) == 28
+E   assert 29 == 28
+E    +  where 29 = days_in_month(1900, 2)
+=========================== short test summary info ============================
+FAILED tests/test_visible.py::test_century_is_not_leap - assert 29 == 28
+1 failed, 2 passed in 0.05s</pre></body></html>

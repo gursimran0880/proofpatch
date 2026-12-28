@@ -1,0 +1,14 @@
+--- a/pager.py
++++ b/pager.py
+@@ -2,7 +2,10 @@
+     """Number of pages needed to show all items. No items means no pages."""
+     if per_page < 1:
+         raise ValueError("per_page must be positive")
+-    return items // per_page + 1
++    if items <= 0:
++        return 0
++    # Compute ceiling division to get the number of pages required.
++    return (items + per_page - 1) // per_page
+ 
+ 
+ def page_slice(items: list, page: int, per_page: int) -> list:

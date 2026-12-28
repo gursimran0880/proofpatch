@@ -1,0 +1,14 @@
+{
+  "task": "13-topological-order",
+  "kind": "graph algorithm",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 5,
+  "denied": 0,
+  "seconds": 38.2,
+  "input_tokens": 6237,
+  "output_tokens": 984,
+  "at": "2026-12-28T15:06:23+00:00",
+  "commit": "ad6f552"
+}

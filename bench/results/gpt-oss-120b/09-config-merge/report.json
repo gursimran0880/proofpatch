@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0",
+  "run_id": "09-config-merge",
+  "project": "project",
+  "model": "groq:openai/gpt-oss-120b",
+  "status": "fixed",
+  "explanation": "CAUSE: load() mutated the global DEFAULTS dict, altering the default values.\nFIX: Updated load() to work on a deepcopy of DEFAULTS before merging.",
+  "stop_reason": "finished",
+  "error": "",
+  "diff": "--- a/settings/loader.py\n+++ b/settings/loader.py\n@@ -12,4 +12,5 @@\n \n \n def load(user: dict) -> dict:\n-    return merge(DEFAULTS, user)\n+    from copy import deepcopy\n+    return merge(deepcopy(DEFAULTS), user)",
+  "problems": [],
+  "before": {
+    "passed": 1,
+    "broken": [
+      "tests.test_visible::test_defaults_are_untouched"
+    ],
+    "exit_code": 1,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 2.48,
+    "output": ".F                                                                       [100%]\n=================================== FAILURES ===================================\n_________________________ test_defaults_are_untouched __________________________\ntests/test_visible.py:8: in test_defaults_are_untouched\n    assert load({})[\"debug\"] is False\nE   assert True is False\n=========================== short test summary info ============================\nFAILED tests/test_visible.py::test_defaults_are_untouched - assert True is False\n1 failed, 1 passed in 0.02s"
+  },
+  "after": {
+    "passed": 2,
+    "broken": [],
+    "exit_code": 0,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 4.61,
+    "output": "..                                                                       [100%]\n2 passed in 0.01s"
+  },
+  "steps": 6,
+  "tool_counts": {
+    "read_file": 3,
+    "edit_file": 1,
+    "run_command": 1
+  },
+  "denied": 0,
+  "input_tokens": 6236,
+  "output_tokens": 637,
+  "seconds": 51.5,
+  "left_out": []
+}

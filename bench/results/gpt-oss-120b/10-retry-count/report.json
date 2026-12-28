@@ -1,0 +1,44 @@
+{
+  "version": "0.1.0",
+  "run_id": "10-retry-count",
+  "project": "project",
+  "model": "groq:openai/gpt-oss-120b",
+  "status": "fixed",
+  "explanation": "CAUSE: The loop iterated `range(1, attempts)`, causing one fewer attempt than requested, so the final call wasn't made and the last exception wasn't raised correctly.  \nFIX: Changed the loop to `range(1, attempts + 1)` and added comments, ensuring the action is attempted exactly `attempts` times before raising the last error.",
+  "stop_reason": "finished",
+  "error": "",
+  "diff": "--- a/retry.py\n+++ b/retry.py\n@@ -1,11 +1,13 @@\n def retry(action, attempts: int, on_error=None):\n     \"\"\"Call action up to `attempts` times. Raise the last error if all of them fail.\"\"\"\n     last = None\n-    for number in range(1, attempts):\n+    # Iterate exactly `attempts` times, counting attempts starting at 1.\n+    for number in range(1, attempts + 1):\n         try:\n             return action()\n         except Exception as error:\n             last = error\n             if on_error:\n                 on_error(number, error)\n+    # All attempts failed; raise the last exception captured.\n     raise last",
+  "problems": [],
+  "before": {
+    "passed": 0,
+    "broken": [
+      "tests.test_visible::test_gives_up",
+      "tests.test_visible::test_succeeds_on_last_attempt"
+    ],
+    "exit_code": 1,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 6.96,
+    "output": "FF                                                                       [100%]\n=================================== FAILURES ===================================\n________________________ test_succeeds_on_last_attempt _________________________\ntests/test_visible.py:15: in test_succeeds_on_last_attempt\n    assert retry(action, 3) == 3\n           ^^^^^^^^^^^^^^^^\nretry.py:11: in retry\n    raise last\nretry.py:6: in retry\n    return action()\n           ^^^^^^^^\ntests/test_visible.py:9: in action\n    raise OSError(state[\"calls\"])\nE   OSError: 2\n________________________________ test_gives_up _________________________________\ntests/test_visible.py:21: in test_gives_up\n    assert state[\"calls\"] == 3\nE   assert 2 == 3\n=========================== short test summary info ============================\nFAILED tests/test_visible.py::test_succeeds_on_last_attempt - OSError: 2\nFAILED tests/test_visible.py::test_gives_up - assert 2 == 3\n2 failed in 0.04s"
+  },
+  "after": {
+    "passed": 2,
+    "broken": [],
+    "exit_code": 0,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 4.18,
+    "output": "..                                                                       [100%]\n2 passed in 0.02s"
+  },
+  "steps": 5,
+  "tool_counts": {
+    "read_file": 2,
+    "edit_file": 1,
+    "run_command": 1
+  },
+  "denied": 0,
+  "input_tokens": 6078,
+  "output_tokens": 964,
+  "seconds": 35.8,
+  "left_out": []
+}

@@ -1,0 +1,14 @@
+{
+  "task": "09-config-merge",
+  "kind": "aliasing across files",
+  "outcome": "solved",
+  "stop_reason": "finished",
+  "error": "",
+  "steps": 6,
+  "denied": 0,
+  "seconds": 51.5,
+  "input_tokens": 6236,
+  "output_tokens": 637,
+  "at": "2026-12-28T15:03:50+00:00",
+  "commit": "ad6f552"
+}

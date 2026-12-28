@@ -1,0 +1,44 @@
+{
+  "version": "0.1.0",
+  "run_id": "17-lru-cache",
+  "project": "project",
+  "model": "groq:openai/gpt-oss-120b",
+  "status": "fixed",
+  "explanation": "CAUSE: LRU cache used a regular dict and popitem removed arbitrary items; get didn't update usage order.\nFIX: Reimplemented LRU using OrderedDict, updating order on get/put and popping the least‑recently used item.",
+  "stop_reason": "finished",
+  "error": "",
+  "diff": "--- a/lru.py\n+++ b/lru.py\n@@ -1,18 +1,32 @@\n+from collections import OrderedDict\n+\n+\n class LRU:\n     \"\"\"Keep the `size` most recently used items.\"\"\"\n \n     def __init__(self, size: int):\n         self.size = size\n-        self._items: dict = {}\n+        self._items: OrderedDict = OrderedDict()\n \n     def get(self, key, default=None):\n-        return self._items.get(key, default)\n+        # Retrieve the value and mark the key as recently used.\n+        if key in self._items:\n+            value = self._items[key]\n+            # Move to end to mark as most recently used.\n+            self._items.move_to_end(key)\n+            return value\n+        return default\n \n     def put(self, key, value) -> None:\n+        # Insert or update the value, marking it as most recently used.\n+        if key in self._items:\n+            # Update value and move to end.\n+            self._items.move_to_end(key)\n         self._items[key] = value\n+        # If we exceed capacity, drop the least recently used (first) item.\n         if len(self._items) > self.size:\n-            self._items.popitem()\n+            self._items.popitem(last=False)\n \n     def keys(self) -> list:\n         \"\"\"Least recently used first.\"\"\"\n-        return list(self._items)\n+        return list(self._items.keys())",
+  "problems": [],
+  "before": {
+    "passed": 0,
+    "broken": [
+      "tests.test_visible::test_get_counts_as_use",
+      "tests.test_visible::test_oldest_is_dropped"
+    ],
+    "exit_code": 1,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 0.51,
+    "output": "FF                                                                       [100%]\n=================================== FAILURES ===================================\n____________________________ test_oldest_is_dropped ____________________________\ntests/test_visible.py:12: in test_oldest_is_dropped\n    assert cache.keys() == [\"b\", \"c\"]\nE   AssertionError: assert ['a', 'b'] == ['b', 'c']\nE     \nE     At index 0 diff: 'a' != 'b'\nE     Use -v to get more diff\n____________________________ test_get_counts_as_use ____________________________\ntests/test_visible.py:18: in test_get_counts_as_use\n    assert cache.keys() == [\"a\", \"c\"]\nE   AssertionError: assert ['a', 'b'] == ['a', 'c']\nE     \nE     At index 1 diff: 'b' != 'c'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_visible.py::test_oldest_is_dropped - AssertionError: assert...\nFAILED tests/test_visible.py::test_get_counts_as_use - AssertionError: assert...\n2 failed in 0.03s"
+  },
+  "after": {
+    "passed": 2,
+    "broken": [],
+    "exit_code": 0,
+    "complete": true,
+    "timed_out": false,
+    "seconds": 1.55,
+    "output": "..                                                                       [100%]\n2 passed in 0.01s"
+  },
+  "steps": 6,
+  "tool_counts": {
+    "read_file": 2,
+    "edit_file": 2,
+    "run_command": 1
+  },
+  "denied": 0,
+  "input_tokens": 9709,
+  "output_tokens": 1842,
+  "seconds": 62.1,
+  "left_out": []
+}
