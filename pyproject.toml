@@ -20,6 +20,9 @@ classifiers = [
 [project.optional-dependencies]
 dev = ["pytest>=8.3", "pytest-xdist>=3.6", "ruff>=0.9", "build>=1.2"]
 
+[project.urls]
+Repository = "https://github.com/gursimran0880/proofpatch"
+
 [project.scripts]
 proofpatch = "proofpatch.cli:main"
 

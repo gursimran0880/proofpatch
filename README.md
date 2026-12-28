@@ -1,5 +1,7 @@
 # ProofPatch
 
+[![tests](https://github.com/gursimran0880/proofpatch/actions/workflows/tests.yml/badge.svg)](https://github.com/gursimran0880/proofpatch/actions/workflows/tests.yml)
+
 A command-line coding agent that repairs failing Python tests in a locked sandbox and shows the evidence before anything changes.
 
 ```console
@@ -58,7 +60,7 @@ flowchart LR
 
 You need Python 3.11 or newer, [Docker](https://docs.docker.com/get-started/get-docker/), and a model: a free [Groq key](https://console.groq.com/keys) or a local [Ollama](https://ollama.com) model that supports tools.
 
-1. Download the `.whl` file from this repository's Releases page and install it:
+1. Download the `.whl` file from the [Releases page](https://github.com/gursimran0880/proofpatch/releases) and install it:
    ```
    python -m pip install proofpatch-0.1.0-py3-none-any.whl
    ```
