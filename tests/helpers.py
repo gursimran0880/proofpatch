@@ -25,6 +25,9 @@ class LocalRunner:
         self.commands.append(argv)
         started = time.monotonic()
         env = {**host_environment(), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": ""}
+        env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = (
+            "1"  # Like the sandbox image: pytest and nothing else.
+        )
         if argv[0] != "sh":
             done = self._python(argv[1:], workspace, env)
             return CommandResult(done.returncode, done.stdout, time.monotonic() - started)
