@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import tarfile
 
 import pytest
 
@@ -20,6 +21,7 @@ from proofpatch.sandbox import (
     _CappedReader,
     find_docker,
     host_environment,
+    pack,
 )
 from proofpatch.session import SessionLog
 from proofpatch.textsafe import Redactor, visible
@@ -263,7 +265,7 @@ def test_environment_keys_do_not_reach_docker(monkeypatch):
 
 def docker_command(monkeypatch, tmp_path):
     monkeypatch.setenv("PROOFPATCH_DOCKER", str(tmp_path / "bin" / "docker"))
-    return DockerSandbox().command_line("box", tmp_path, ["python", "-c", "print(1); $(id)"])
+    return DockerSandbox().command_line("box", ["python", "-c", "print(1); $(id)"])
 
 
 def test_sandbox_command_has_every_restriction(monkeypatch, tmp_path):
@@ -273,20 +275,22 @@ def test_sandbox_command_has_every_restriction(monkeypatch, tmp_path):
     for flag in (
         "--network none", "--read-only", "--cap-drop ALL", "--security-opt no-new-privileges",
         "--user 10001:10001", "--memory 512m", "--memory-swap 512m", "--pids-limit 128",
-        "--pull never", "--log-driver none", ",readonly", "--rm",
+        "--pull never", "--log-driver none", "--rm",
     ):  # fmt: skip
         assert flag in text
     assert KEY not in text
-    assert "--privileged" not in text and "docker.sock" not in text
+    for forbidden in ("--privileged", "docker.sock", "--mount", "--volume", " -v "):
+        assert forbidden not in text  # No folder of this computer is shared.
     assert command[-3:] == ["python", "-c", "print(1); $(id)"]  # Separate words, no shell.
 
 
-def test_a_comma_in_the_path_cannot_add_mount_options(monkeypatch, tmp_path):
-    folder = tmp_path / "a,dst=x"
-    folder.mkdir()
-    monkeypatch.setenv("PROOFPATCH_DOCKER", str(tmp_path / "bin" / "docker"))
-    with pytest.raises(SandboxError, match="comma"):
-        DockerSandbox().command_line("box", folder, ["ls"])
+def test_only_safe_files_are_packed_for_the_sandbox(linked):
+    project, _ = linked
+    write_files(project, {".env": KEY, "pkg/ünï.py": "x = 1\n"})
+    with tarfile.open(fileobj=io.BytesIO(pack(project))) as archive:
+        assert set(archive.getnames()) == {*BROKEN, "pkg/ünï.py"}
+        assert all(member.isfile() for member in archive)
+    assert KEY.encode() not in pack(project)
 
 
 def test_common_key_shapes_are_recognised():
@@ -330,25 +334,6 @@ def test_a_docker_program_inside_the_project_is_not_trusted(monkeypatch, tmp_pat
     monkeypatch.delenv("PROOFPATCH_DOCKER", raising=False)
     with pytest.raises(SandboxError):
         find_docker()
-
-
-def test_declined_folder_sharing_is_explained(monkeypatch, tmp_path):
-    """Docker Desktop can ask before it shares a folder, and the person may say no."""
-    monkeypatch.setenv("PROOFPATCH_DOCKER", str(tmp_path / "bin" / "docker"))
-
-    class Refused:
-        returncode = 125
-        stdout = io.BufferedReader(io.BytesIO(b"docker: user declined directory sharing C:\\x"))
-
-        def wait(self, timeout=None):
-            return 125
-
-        def poll(self):
-            return 125
-
-    monkeypatch.setattr("proofpatch.sandbox.subprocess.Popen", lambda *_, **__: Refused())
-    with pytest.raises(SandboxError, match="File sharing"):
-        DockerSandbox().run(tmp_path, ["ls"])
 
 
 def test_endless_output_is_capped():

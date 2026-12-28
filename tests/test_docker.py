@@ -66,7 +66,7 @@ def test_writes_never_reach_the_host(tmp_path):
         sandbox(), tmp_path, "open('calc.py','w').write('x'); open('new','w'); print('wrote')"
     )
     assert "wrote" in ok.output
-    for path in ("/src/calc.py", "/etc/passwd", "/usr/x"):
+    for path in ("/calc.py", "/etc/passwd", "/usr/x"):
         assert python(sandbox(), tmp_path, f"open('{path}', 'w')").exit_code != 0
     assert tree(tmp_path) == before
 
@@ -118,6 +118,20 @@ def test_full_fix_in_real_containers(tmp_path):
     report, _ = run_fix(project, model, sandbox(), run_dir, SessionLog(None))
     assert report.status == "fixed"
     assert "exit code 0" in model.seen[2][-1].text
+
+
+def test_the_project_arrives_complete_and_stdin_is_closed(tmp_path):
+    write_files(tmp_path, {"a b/ü.txt": "hé\n", "big.txt": "x" * 3_000_000})
+    code = "import sys, os; print(open('a b/ü.txt').read(), os.path.getsize('big.txt'), repr(sys.stdin.read()))"
+    result = python(sandbox(), tmp_path, code)
+    assert "hé" in result.output and "3000000 ''" in result.output
+
+
+def test_a_project_that_does_not_fit_is_explained(tmp_path):
+    (tmp_path / "big.bin").write_bytes(b"0" * 30_000_000)
+    result = sandbox(disk="8m").run(tmp_path, ["ls"])
+    assert result.exit_code == 96
+    assert "does not fit" in result.output
 
 
 def test_early_exit_is_not_a_pass(tmp_path):

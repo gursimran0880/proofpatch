@@ -1,22 +1,25 @@
 """Run commands in a throwaway Docker container that can hurt nothing.
 
-The workspace is mounted read-only and copied to a memory disk inside the container, so a
-command can write files but nothing it writes ever comes back. Only text output returns.
+The workspace is streamed into a memory disk inside the container. No folder of this computer is
+shared with Docker, and nothing a command writes ever comes back. Only text output returns.
 """
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import re
 import shutil
 import subprocess
+import tarfile
 import threading
 import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-from proofpatch.tools import CommandResult
+from proofpatch.tools import CommandResult, iter_files
 
 IMAGE = "proofpatch-sandbox:0.1.0"
 
@@ -29,7 +32,11 @@ _SECRET_NAME = re.compile(r"key|token|secret|passw|credential|auth", re.IGNORECA
 _KILLED = 137
 
 # "$@" keeps the arguments as separate words: no shell ever parses the model's command.
-_ENTRY = 'limit=$1; shift; cp -R /src/. /work/ && cd /work && exec timeout -s KILL "$limit" "$@"'
+_ENTRY = (
+    "limit=$1; shift; tar -x -f - -C /work "
+    "|| { echo 'the project does not fit in the sandbox'; exit 96; }; "
+    'cd /work && exec timeout -s KILL "$limit" "$@" < /dev/null'
+)
 
 
 class SandboxError(Exception):
@@ -66,6 +73,27 @@ def find_docker() -> str:
             "PROOFPATCH_DOCKER to the full path of the docker program."
         )
     return found
+
+
+def pack(workspace: Path) -> bytes:
+    """Archive the regular files of a workspace. Links and secret files are left out here too."""
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        for relative, path in iter_files(workspace):
+            data = path.read_bytes()
+            entry = tarfile.TarInfo(relative)
+            entry.size, entry.mode = len(data), 0o644
+            entry.mtime = int(path.stat().st_mtime)
+            archive.addfile(entry, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+def _send(pipe, data: bytes) -> None:
+    # The container may stop before it has read everything.
+    with contextlib.suppress(OSError):
+        pipe.write(data)
+    with contextlib.suppress(OSError):
+        pipe.close()
 
 
 class _CappedReader(threading.Thread):
@@ -138,21 +166,17 @@ class DockerSandbox:
         if built.returncode != 0:
             raise SandboxError(f"could not build the sandbox image:\n{built.stderr[-1500:]}")
 
-    def command_line(self, name: str, workspace: Path, argv: list[str]) -> list[str]:
-        source = str(workspace.resolve(strict=True))
-        # --mount is comma-separated, so a comma here could add mount options.
-        if any(char in source for char in ',"\n'):
-            raise SandboxError("the workspace path may not contain a comma or a quote")
+    def command_line(self, name: str, argv: list[str]) -> list[str]:
         limits = self.limits
         return [
-            self._docker, "run", "--rm", "--name", name, "--pull", "never", "--init",
+            self._docker, "run", "--rm", "--interactive", "--name", name,
+            "--pull", "never", "--init",
             "--network", "none",
             "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--user", "10001:10001",
             "--memory", limits.memory, "--memory-swap", limits.memory,
             "--cpus", limits.cpus, "--pids-limit", str(limits.processes),
             "--log-driver", "none",
-            "--mount", f"type=bind,src={source},dst=/src,readonly",
             "--tmpfs", f"/work:rw,exec,nosuid,nodev,size={limits.disk},mode=1777",
             "--tmpfs", "/tmp:rw,nosuid,nodev,size=64m,mode=1777",  # noqa: S108
             "--env", "HOME=/tmp", "--env", "PYTHONDONTWRITEBYTECODE=1",
@@ -162,12 +186,13 @@ class DockerSandbox:
 
     def run(self, workspace: Path, argv: list[str]) -> CommandResult:
         name = f"proofpatch-{uuid.uuid4().hex[:12]}"
-        command = self.command_line(name, workspace, argv)
+        command = self.command_line(name, argv)
+        archive = pack(workspace)
         started = time.monotonic()
         try:
             process = subprocess.Popen(
                 command,
-                stdin=subprocess.DEVNULL,
+                stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 env=host_environment(),
@@ -176,6 +201,8 @@ class DockerSandbox:
             raise SandboxError(f"could not start Docker: {error}") from error
         reader = _CappedReader(process.stdout, self.limits.output_bytes)
         reader.start()
+        writer = threading.Thread(target=_send, args=(process.stdin, archive), daemon=True)
+        writer.start()
         host_timeout = False
         try:
             # The container stops itself; this longer limit is for a Docker that hangs.
@@ -191,12 +218,6 @@ class DockerSandbox:
         seconds = time.monotonic() - started
         output = reader.text()
         if process.returncode == 125:  # Docker itself failed; the command never ran.
-            if "directory sharing" in output or "file sharing" in output.lower():
-                raise SandboxError(
-                    "Docker was not allowed to share the folder that holds the sandbox copy, so "
-                    "the command was not run. To allow it, open Docker Desktop, go to Settings, "
-                    f"Resources, File sharing, and add this folder:\n{workspace.parent.parent}"
-                )
             raise SandboxError(f"Docker could not start the sandbox: {output[-500:]}")
         timed_out = host_timeout or (
             process.returncode == _KILLED and seconds >= self.limits.seconds
