@@ -1,7 +1,6 @@
 "use strict";
 {
   const $ = (id) => document.getElementById(id);
-  const TOOLS = { read_file: "Read a file", search: "Searched", edit_file: "Edited the code", run_command: "Ran a command" };
   const OUTCOMES = { solved: "Solved", false_fix: "False fix", not_fixed: "Not fixed", rejected: "Rejected" };
 
   // Recorded text comes from a model and from test output, so it is only ever added as text.
@@ -20,114 +19,128 @@
     node.append(use);
     return node;
   };
-  const ICONS = { read_file: "read", search: "search", edit_file: "edit", run_command: "command" };
   const label = (task) => task.task.replace(/^\d+-/, "").replaceAll("-", " ").replace(/^(csv|lru)\b/, (word) => word.toUpperCase());
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-  const diffBlock = (lines) => {
-    const block = make("pre", "diff");
-    for (const [kind, text] of lines) block.append(make("span", kind, text || " "));
-    return block;
-  };
-  const parseDiff = (diff) => diff.split("\n").map((line) => [
-    /^(\+\+\+|---|@@)/.test(line) ? "" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "", line]);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const TICK = 250; // One notch of the slider, in milliseconds of replay.
+  const SIGNS = { add: "+", del: "-" };
+  let run = null, time = 0, speed = 1, playing = false, visible = false, answer = null, wanted = "", before = 0, focus = -1, frame = 0;
 
-  function toolFrame(event) {
-    const args = event.arguments && typeof event.arguments === "object" ? event.arguments : {};
-    const refused = event.decision === "deny" || event.decision === "ask:refused" || event.decision === "invalid";
-    const failed = String(event.result).startsWith("error:");
-    const target = args.command || args.path || args.text || "";
-    const body = [];
-    if (event.name === "edit_file" && !failed) {
-      body.push(diffBlock([
-        ...String(args.old_text || "").split("\n").map((line) => ["del", `- ${line}`]),
-        ...String(args.new_text || "").split("\n").map((line) => ["add", `+ ${line}`]),
-      ]));
-    } else body.push(make("pre", "output", String(event.result)));
-    const verdict = refused ? "Refused" : event.decision.startsWith("ask") ? "Approved" : "Allowed";
-    return { icon: ICONS[event.name] || "command", title: TOOLS[event.name] || event.name, target, tag: refused ? verdict : "", bad: refused,
-      note: event.reason ? `${verdict}: ${event.reason}.` : "", body };
-  }
-
-  function frames(events) {
-    const list = [];
-    for (const event of events) {
-      let frame = null;
-      if (event.type === "tests") {
-        const bad = event.broken.length;
-        frame = { icon: bad ? "fail" : event.phase === "before" ? "pass" : "proof", title: event.phase === "before" ? "Ran the tests first" : "Ran all the tests on a clean copy",
-          target: `${event.passed} passed, ${bad} failing`, bad: bad > 0,
-          note: bad ? `Failing: ${event.broken.join(", ")}` : "Every test passes.", body: [make("pre", "output", event.output)] };
-      } else if (event.type === "tool") frame = toolFrame(event);
-      else if (event.type === "model" && event.text.trim() && !event.calls.length) {
-        frame = { icon: "explain", title: "Explained the fix", target: event.text.trim().split("\n")[0],
-          note: "Written by the model. The test results are the evidence.", body: [make("pre", "", event.text.trim())] };
-      } else if (event.type === "wait" && event.seconds >= 5) {
-        frame = { icon: "clock", title: "Waited for the free quota", target: `${Math.round(event.seconds)} seconds`,
-          note: `Reason: ${event.why}.`, body: [] };
-      } else if (event.type === "bad_tool_call") {
-        frame = { icon: "fail", title: "Sent a malformed tool call", target: "Asked to try again", note: event.error, body: [] };
-      } else if (event.type === "stop" && event.reason !== "finished") {
-        frame = { icon: "fail", title: "Stopped", target: event.reason.replaceAll("_", " "), bad: true, note: event.error || "", body: [] };
-      } else if (event.type === "result") {
-        const fixed = event.status === "fixed";
-        frame = { icon: fixed ? "approve" : "fail", title: fixed ? "Offered the fix for approval" : "Reported that it is not fixed", target: "",
-          bad: !fixed, note: event.problems.join("; "),
-          body: event.diff ? [diffBlock(parseDiff(event.diff))] : [] };
-      } else if (event.type === "hidden") {
-        frame = { icon: event.passed ? "pass" : "false-fix", title: "Benchmark only: hidden checks", target: event.passed ? "The fix is general" : "The fix only fooled the visible tests",
-          bad: !event.passed,
-          note: event.passed ? "Tests the model never saw also pass." : `Failing: ${event.broken.join(", ")}`, body: [] };
-      }
-      if (frame) list.push({ ...frame, at: event.at });
-    }
-    return list;
-  }
-
-  let current = [], position = 0, timer = null, wanted = "";
-
-  function show(index) {
-    position = Math.max(0, Math.min(index, current.length - 1));
-    [...$("steps").children].forEach((item, i) => {
-      const button = item.firstChild;
-      if (i === position) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
+  // Redraws only the rows that changed, so a long file stays smooth and text can be selected.
+  function fill(list, rows, draw) {
+    rows.forEach((row, i) => {
+      const key = JSON.stringify(row), old = list.children[i];
+      if (old && old.dataset.key === key) return;
+      const node = draw(row, i);
+      node.dataset.key = key;
+      if (old) old.replaceWith(node); else list.append(node);
     });
-    const item = $("steps").children[position];
-    if (item) $("steps").scrollTop = item.offsetTop - $("steps").offsetTop - $("steps").clientHeight / 3;
-    const frame = current[position];
-    $("detail").replaceChildren(make("h3", "", frame.target ? `${frame.title}: ${frame.target}` : frame.title),
-      make("p", "", frame.note), ...frame.body);
-    $("detail").scrollTop = 0;
-    $("scrub").value = position;
-    $("clock").value = `${frame.at.toFixed(0)}s of ${current.at(-1).at.toFixed(0)}s`;
-    $("back").disabled = position === 0;
-    $("next").disabled = position === current.length - 1;
+    while (list.children.length > rows.length) list.lastChild.remove();
   }
-  const playing = (on) => $("play").replaceChildren(icon(on ? "pause" : "play"), make("span", "", on ? "Pause" : "Play"));
-  function stop() { clearInterval(timer); timer = null; playing(false); }
-  function play() {
-    if (timer) return stop();
-    if (position === current.length - 1) show(0);
-    playing(true);
-    timer = setInterval(() => { show(position + 1); if (position === current.length - 1) stop(); }, 1800);
+  const caret = (on) => (on ? make("i", "caret") : null);
+
+  function ending() {
+    const lines = [];
+    if (answer !== null) {
+      lines.push({ text: `Apply this fix to ${run.name}? Type yes to continue: ${answer}`, tone: "typed" });
+      lines.push(answer.trim().toLowerCase() === "yes" ? { text: "Approved. This is a replay, so no files changed on your computer.", tone: "good" }
+        : { text: "Not applied. The project stays as it was.", tone: "" });
+    }
+    if (run.hidden) lines.push(run.hidden.passed ? { text: "Benchmark check: tests the model never saw also pass.", tone: "good" }
+      : { text: "Benchmark check: a hidden test still fails, so this run counts as a miss.", tone: "bad" });
+    return lines;
   }
 
-  async function load(file) {
-    stop();
-    wanted = file;
-    const response = await fetch(`data/${file}`);
-    if (!response.ok) throw new Error(`could not load ${file}`);
-    const events = await response.json();
-    if (file !== wanted) return; // A newer choice was made while this one loaded.
-    current = frames(events);
-    $("steps").replaceChildren(...current.map((frame, i) => {
-      const button = make("button", `${frame.bad ? "is-bad" : ""}${frame.target ? "" : " lone"}`, icon(frame.icon), make("b", "", frame.title), make("span", "tag", frame.tag || ""), make("small", "", frame.target));
+  function draw() {
+    if (!run) return;
+    const view = Replay.look(run, time), finished = view.over || (view.asking && answer !== null);
+    const status = finished ? "Finished" : view.status;
+    if ($("status").textContent !== status) $("status").textContent = status;
+    $("took").textContent = view.took;
+    $("pulse").classList.toggle("on", view.active);
+    $("score").hidden = !view.score;
+    if (view.score) {
+      $("score").textContent = `${view.score.passed} passed, ${view.score.failing} failing`;
+      $("score").className = view.score.failing ? "score is-bad" : "score";
+    }
+
+    const count = $("steps").children.length;
+    fill($("steps"), run.steps.slice(0, view.step + 1).map((step, i) => ({ i, now: i === view.step, known: time >= step.known })), ({ i, now, known }) => {
+      const step = run.steps[i];
+      const button = make("button", `${known && step.bad ? "is-bad" : ""}${step.sub ? "" : " lone"}`, icon(known ? step.icon : "clock"), make("b", "", step.title), make("small", "", known ? step.sub : "Running"));
       button.type = "button";
-      button.addEventListener("click", () => { stop(); show(i); });
+      if (now) button.setAttribute("aria-current", "step");
+      button.addEventListener("click", () => { go(step.at + 1); $("steps").children[Math.min(i, $("steps").children.length - 1)].firstChild.focus(); });
       return make("li", "", button);
-    }));
-    $("scrub").max = current.length - 1;
-    show(0);
+    });
+    if ($("steps").children.length !== count) $("steps").scrollTop = $("steps").scrollHeight;
+
+    fill($("tabs"), view.tabs.map((file) => ({ file, now: file === view.file })), ({ file, now }) => make("span", now ? "now" : "", file));
+    $("empty").hidden = Boolean(view.file);
+    const painted = Replay.paint(view.lines);
+    fill($("lines"), painted.map((pieces, i) => ({ pieces, mark: view.marks[i] || "", number: view.first + i, caret: i === view.caret })), (row) =>
+      make("div", row.mark, make("span", "number", String(row.number)), make("span", "sign", SIGNS[row.mark] || ""),
+        make("code", "", ...row.pieces.map(([kind, text]) => make("span", kind, text)), caret(row.caret))));
+    if (view.focus !== focus) {
+      focus = view.focus;
+      const row = $("lines").children[Math.max(0, focus - 1)], box = $("code");
+      if (row) {
+        const top = row.offsetTop, bottom = top + row.offsetHeight * 2;
+        if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
+        else if (top < box.scrollTop) box.scrollTop = Math.max(0, top - row.offsetHeight * 2);
+      }
+    }
+
+    fill($("terminal-lines"), finished ? [...view.terminal, ...ending()] : view.terminal, (row) =>
+      make("div", `${row.tone}${/^([=_]{3}|[.FEsx]+ +\[)/.test(row.text) ? " wide" : ""}`, row.text || " ", caret(row.caret)));
+    $("ask").hidden = !(view.asking && answer === null);
+
+    const seconds = `${Math.round(view.seconds)}s of ${Math.round(run.seconds)}s`;
+    $("clock").value = seconds;
+    $("scrub").value = Math.ceil(time / TICK);
+    $("scrub").setAttribute("aria-valuetext", seconds);
+    const label = playing ? "Pause" : time >= run.length ? "Play again" : "Play";
+    if ($("play").textContent.trim() !== label) $("play").replaceChildren(icon(playing ? "pause" : "play"), make("span", "", label));
+  }
+
+  function tick(now) {
+    if (!playing) return;
+    // A slow or hidden page pauses the replay instead of skipping ahead.
+    if (visible) time = Math.min(run.length, time + Math.min(now - before, 250) * speed);
+    before = now;
+    if (time >= run.length) playing = false;
+    draw();
+    frame = requestAnimationFrame(tick);
+  }
+  function play(on) {
+    cancelAnimationFrame(frame);
+    if (on) { before = performance.now(); frame = requestAnimationFrame(tick); }
+    playing = on;
+    draw();
+  }
+  function go(to) {
+    time = Math.max(0, Math.min(to, run.length));
+    answer = null;
+    $("answer").value = "";
+    draw();
+  }
+
+  async function load(task) {
+    play(false);
+    wanted = task.file;
+    const response = await fetch(`data/${task.file}`);
+    if (!response.ok) throw new Error(`could not load ${task.file}`);
+    const events = await response.json();
+    if (task.file !== wanted) return; // A newer choice was made while this one loaded.
+    run = Replay.build(label(task), events);
+    $("scrub").max = Math.ceil(run.length / TICK);
+    $("question").textContent = `Apply this fix to ${run.name}? Type yes to continue:`;
+    $("code").scrollTop = 0;
+    focus = -1;
+    // Without motion the finished run is shown, and Play still plays it.
+    go(calm.matches ? run.length : 0);
+    play(!calm.matches);
   }
 
   function results(set) {
@@ -144,7 +157,7 @@
         make("span", "name", make("b", "", label(task)), solved ? null : `, ${(OUTCOMES[task.outcome] || task.outcome).toLowerCase()}`),
         make("span", "", `${plural(task.steps, "step")}, ${Math.round(task.seconds)}s`));
       row.type = "button";
-      row.addEventListener("click", () => { $("run").value = task.file; load(task.file).catch(failed); $("replay").scrollIntoView(); });
+      row.addEventListener("click", () => { $("run").value = task.file; load(task).catch(failed); $("run").scrollIntoView(); });
       return make("li", "", row);
     }));
   }
@@ -164,14 +177,31 @@
       option.value = task.file;
       return option;
     }));
-    await load(set.tasks[0].file);
+    $("run").addEventListener("change", (event) => load(set.tasks.find((task) => task.file === event.target.value)).catch(failed));
+    await load(set.tasks[0]);
   }
 
-  const failed = (error) => $("detail").replaceChildren(make("h3", "", "The replay could not be loaded"), make("p", "", error.message));
-  $("run").addEventListener("change", (event) => load(event.target.value).catch(failed));
-  $("play").addEventListener("click", play);
-  $("back").addEventListener("click", () => { stop(); show(position - 1); });
-  $("next").addEventListener("click", () => { stop(); show(position + 1); });
-  $("scrub").addEventListener("input", (event) => { stop(); show(Number(event.target.value)); });
+  const failed = (error) => {
+    run = null;
+    for (const id of ["steps", "tabs", "lines"]) $(id).replaceChildren();
+    $("status").textContent = "The replay could not be loaded";
+    $("took").textContent = "";
+    $("score").hidden = $("ask").hidden = true;
+    $("terminal-lines").replaceChildren(make("div", "bad", error.message));
+  };
+  $("play").addEventListener("click", () => {
+    if (!run) return;
+    if (!playing && time >= run.length) go(0);
+    play(!playing);
+  });
+  $("speed").addEventListener("click", () => { speed = speed === 4 ? 1 : speed * 2; $("speed").textContent = `${speed}x speed`; });
+  $("scrub").addEventListener("input", (event) => {
+    if (!run) return;
+    const to = Number(event.target.value) * TICK; // Read first: pausing redraws the slider.
+    play(false);
+    go(to);
+  });
+  $("ask").addEventListener("submit", (event) => { event.preventDefault(); answer = $("answer").value; draw(); $("terminal").focus(); });
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.25 }).observe($("stage"));
   start().catch(failed);
 }

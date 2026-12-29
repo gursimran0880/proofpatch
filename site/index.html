@@ -37,16 +37,23 @@
 </figure>
 
 <section id="replay">
-  <div class="head"><h2>Replay a real run</h2><p>Recorded from the benchmark, with nothing edited or left out. Waiting time is shortened.</p></div>
+  <div class="head"><h2>Replay a real run</h2><p>The code, actions and test output come from a recorded run. The typing and pace are simulated.</p></div>
   <div class="pick"><label for="run">Run</label><select id="run"></select></div>
-  <div class="stage">
-    <ol id="steps" class="steps"></ol>
-    <article id="detail" class="detail" aria-live="polite" tabindex="0" aria-label="Step detail"></article>
+  <div id="stage" class="stage">
+    <div class="bar"><i id="pulse" class="pulse"></i><b id="status" role="status">Loading the run</b><span id="took"></span><span id="score" class="score" hidden></span></div>
+    <ol id="steps" class="steps" aria-label="Steps so far"></ol>
+    <div class="work">
+      <div id="tabs" class="tabs"></div>
+      <div id="code" class="code" tabindex="0" role="region" aria-label="Code editor"><p id="empty">No file is open yet.</p><div id="lines" class="lines"></div></div>
+      <div id="terminal" class="terminal" tabindex="0" role="region" aria-label="Terminal"><div>
+        <div id="terminal-lines"></div>
+        <form id="ask" class="ask" hidden><label id="question" for="answer"></label><input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yes"><button type="submit">Enter</button></form>
+      </div></div>
+    </div>
   </div>
   <div class="controls">
     <button id="play" class="act" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#play"/></svg><span>Play</span></button>
-    <button id="back" class="act light" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#back"/></svg>Back</button>
-    <button id="next" class="act light" type="button">Next<svg class="icon" aria-hidden="true"><use href="icons.svg#next"/></svg></button>
+    <button id="speed" class="act light" type="button">1x speed</button>
     <label class="scrub" for="scrub"><span class="hide">Position in the run</span><input id="scrub" type="range" min="0" value="0"></label>
     <output id="clock" for="scrub"></output>
   </div>
@@ -87,6 +94,7 @@ proofpatch fix-tests broken-shop</code></pre><button type="button" data-copy>Cop
   <p>The architecture was guided by the free <a href="https://github.com/decodingai-magazine/building-a-coding-agent-from-scratch-course">Building a Coding Agent From Scratch</a> course by Decoding AI. The code is our own. Apache 2.0.</p>
   <div class="links"><a href="https://github.com/gursimran0880/proofpatch">GitHub</a><a href="https://github.com/gursimran0880/proofpatch/releases/latest">Download</a><a href="design.html">Design system</a></div>
 </div></footer>
+<script src="replay.js"></script>
 <script src="app.js"></script>
 <script src="copy.js"></script>
 </body>

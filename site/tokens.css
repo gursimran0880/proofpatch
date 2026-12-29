@@ -17,11 +17,12 @@
   --fern: #6fb79b;
   --leaf: #9cc3af;
   --moss: #1b5146;
+  /* Quoted text in code */
+  --olive: #324c1a;
   /* Kept for failures and removed lines */
   --clay: #d3ab9b;
   --ember: #d08e76;
   --rust: #702a16;
-  --umber: #54302a;
 
   /* Roles */
   --page: var(--sage);

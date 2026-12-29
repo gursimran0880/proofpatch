@@ -1,6 +1,8 @@
 import json
 import re
 import runpy
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -56,9 +58,16 @@ def test_readme_section_shows_failures_and_missing_runs():
 
 
 def test_page_never_builds_html_from_recorded_text():
-    script = Path("site/app.js").read_text("utf-8")
+    script = "".join(p.read_text("utf-8") for p in Path("site").glob("*.js"))
     for risky in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
         assert risky not in script
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node.js is not installed")
+def test_replay_types_exactly_what_was_recorded():
+    done = subprocess.run(["node", "tests/replay_check.js"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "18 runs"
 
 
 def test_generated_tasks_match_the_files(tmp_path):
@@ -92,7 +101,7 @@ def test_logo_and_icon_files_match_the_script():
         assert Path("site", name).read_text("utf-8") == text, name
 
 
-def test_text_colors_are_easy_to_read():
+def contrast(back, text):
     tokens = dict(re.findall(r"--([a-z-]+): (#[0-9a-f]{6});", Path("site/tokens.css").read_text()))
 
     def light(name):
@@ -100,12 +109,28 @@ def test_text_colors_are_easy_to_read():
         parts = [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
         return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
 
+    low, high = sorted((light(back), light(text)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_text_colors_are_easy_to_read():
     page = Path("site/design.html").read_text("utf-8")
     pairs = re.findall(
         r"background:var\(--([a-z-]+)\);color:var\(--([a-z-]+)\)\"><b>.*?<span>([\d.]+) to 1", page
     )
     assert len(pairs) == 12
     for back, text, shown in pairs:
-        low, high = sorted((light(back), light(text)))
-        ratio = (high + 0.05) / (low + 0.05)
+        ratio = contrast(back, text)
         assert ratio >= 4.5 and f"{ratio:.1f}" == shown, (text, back)
+
+
+@pytest.mark.parametrize(
+    ("back", "texts"),
+    [
+        ("mist", "ink slate pine olive"), ("leaf", "ink slate pine olive"),
+        ("clay", "ink slate pine olive"), ("night", "fog haze fern ember"), ("moss", "fog haze"),
+    ],
+)  # fmt: skip
+def test_replay_text_is_easy_to_read(back, texts):
+    for text in texts.split():
+        assert contrast(back, text) >= 4.5, (text, back)

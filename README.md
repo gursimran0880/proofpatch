@@ -165,7 +165,7 @@ python -m bench.run --name my-run --env-file .env
 python scripts/serve_site.py
 ```
 
-Tests use a scripted model, so they are free and repeatable. The last command shows the replay website at http://localhost:3004. Its colors, type and spacing come from [tokens.css](site/tokens.css), and [make_brand.py](scripts/make_brand.py) draws the logo and icons. The design system page is at http://localhost:3004/design.html.
+Tests use a scripted model, so they are free and repeatable. The last command shows the replay website at http://localhost:3004. Its colors, type and spacing come from [tokens.css](site/tokens.css), and [make_brand.py](scripts/make_brand.py) draws the logo and icons. [replay.js](site/replay.js) turns each recording into the typed replay. If Node.js is installed, a test checks that the typed code matches all 18 recorded diffs. The design system page is at http://localhost:3004/design.html.
 
 ## Credits
 
