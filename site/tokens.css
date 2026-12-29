@@ -1,0 +1,58 @@
+/* ProofPatch design tokens. Every color, size and shape on the website comes from this file. */
+:root {
+  /* Mint Breeze palette */
+  --foam: #e8fff1;
+  --mint: #b8f2d6;
+  --breeze: #3ed3a4;
+  --pine: #0e8f6e;
+  /* Added for text and depth */
+  --moss: #0a7258;
+  --lagoon: #00504a;
+  --deep: #063b36;
+  --ink: #0b2f2b;
+  --slate: #47665f;
+  --cream: #faf6ee;
+  --white: #ffffff;
+  /* Kept for failures only */
+  --coral: #ff8a6b;
+  --coral-soft: #ffe6de;
+  --coral-ink: #a63a1f;
+
+  /* Roles */
+  --page: var(--white);
+  --text: var(--ink);
+  --text-soft: var(--slate);
+  --link: var(--moss);
+  --line: #cfe9dc;
+  --good: var(--moss);
+  --bad: var(--coral-ink);
+  --patch: var(--breeze);
+
+  /* Type */
+  --sans: "Figtree", system-ui, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --size-display: clamp(38px, 5.4vw, 68px);
+  --size-title: clamp(28px, 3.2vw, 42px);
+  --size-heading: 21px;
+  --size-lead: 19px;
+  --size-body: 16px;
+  --size-small: 14px;
+  --size-code: 13.5px;
+
+  /* Space: steps of 4 px */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --band: clamp(44px, 6.5vw, 88px);
+
+  /* Shape and depth */
+  --round-s: 10px;
+  --round-m: 16px;
+  --round-l: 26px;
+  --pill: 999px;
+  --lift: 0 1px 2px rgb(6 59 54 / 0.08), 0 14px 40px -12px rgb(6 59 54 / 0.3);
+}

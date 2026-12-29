@@ -11,6 +11,17 @@
     node.append(...children.filter((child) => child !== null));
     return node;
   };
+  const SVG = "http://www.w3.org/2000/svg";
+  const icon = (name) => {
+    const node = document.createElementNS(SVG, "svg"), use = document.createElementNS(SVG, "use");
+    node.setAttribute("class", "icon");
+    node.setAttribute("aria-hidden", "true");
+    use.setAttribute("href", `icons.svg#${name}`);
+    node.append(use);
+    return node;
+  };
+  const ICONS = { read_file: "read", search: "search", edit_file: "edit", run_command: "command" };
+  const label = (task) => task.task.replace(/^\d+-/, "").replaceAll("-", " ").replace(/^(csv|lru)\b/, (word) => word.toUpperCase());
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
   const diffBlock = (lines) => {
@@ -34,7 +45,7 @@
       ]));
     } else body.push(make("pre", "", String(event.result)));
     const tag = refused ? "Refused" : event.decision.startsWith("ask") ? "Approved" : "Allowed";
-    return { title: TOOLS[event.name] || event.name, target, tag, tone: refused ? "bad" : "good",
+    return { icon: ICONS[event.name] || "command", title: TOOLS[event.name] || event.name, target, tag, tone: refused ? "bad" : "good",
       note: event.reason ? `${tag}: ${event.reason}.` : "", body };
   }
 
@@ -44,27 +55,27 @@
       let frame = null;
       if (event.type === "tests") {
         const bad = event.broken.length;
-        frame = { title: event.phase === "before" ? "Ran the tests first" : "Proof: ran all the tests on a clean copy",
+        frame = { icon: bad ? "fail" : event.phase === "before" ? "pass" : "proof", title: event.phase === "before" ? "Ran the tests first" : "Proof: ran all the tests on a clean copy",
           target: `${event.passed} passed, ${bad} failing`, tag: bad ? "Failing" : "Passing", tone: bad ? "bad" : "good",
           note: bad ? `Failing: ${event.broken.join(", ")}` : "Every test passes.", body: [make("pre", "", event.output)] };
       } else if (event.type === "tool") frame = toolFrame(event);
       else if (event.type === "model" && event.text.trim() && !event.calls.length) {
-        frame = { title: "Explained the fix", target: event.text.trim().split("\n")[0], tag: "", tone: "",
+        frame = { icon: "explain", title: "Explained the fix", target: event.text.trim().split("\n")[0], tag: "", tone: "",
           note: "Written by the model. The test results are the evidence.", body: [make("pre", "", event.text.trim())] };
       } else if (event.type === "wait" && event.seconds >= 5) {
-        frame = { title: "Waited for the free quota", target: `${Math.round(event.seconds)} seconds`, tag: "", tone: "",
+        frame = { icon: "clock", title: "Waited for the free quota", target: `${Math.round(event.seconds)} seconds`, tag: "", tone: "",
           note: `Reason: ${event.why}.`, body: [] };
       } else if (event.type === "bad_tool_call") {
-        frame = { title: "Sent a malformed tool call", target: "Asked to try again", tag: "", tone: "", note: event.error, body: [] };
+        frame = { icon: "fail", title: "Sent a malformed tool call", target: "Asked to try again", tag: "", tone: "", note: event.error, body: [] };
       } else if (event.type === "stop" && event.reason !== "finished") {
-        frame = { title: "Stopped", target: event.reason.replaceAll("_", " "), tag: "", tone: "bad", note: event.error || "", body: [] };
+        frame = { icon: "fail", title: "Stopped", target: event.reason.replaceAll("_", " "), tag: "", tone: "bad", note: event.error || "", body: [] };
       } else if (event.type === "result") {
         const fixed = event.status === "fixed";
-        frame = { title: fixed ? "Offered the fix for approval" : "Reported that it is not fixed", target: "",
+        frame = { icon: fixed ? "approve" : "fail", title: fixed ? "Offered the fix for approval" : "Reported that it is not fixed", target: "",
           tag: fixed ? "Fixed" : "Not fixed", tone: fixed ? "good" : "bad", note: event.problems.join("; "),
           body: event.diff ? [diffBlock(parseDiff(event.diff))] : [] };
       } else if (event.type === "hidden") {
-        frame = { title: "Benchmark only: hidden checks", target: event.passed ? "The fix is general" : "The fix only fooled the visible tests",
+        frame = { icon: event.passed ? "pass" : "false-fix", title: "Benchmark only: hidden checks", target: event.passed ? "The fix is general" : "The fix only fooled the visible tests",
           tag: event.passed ? "Passed" : "Failed", tone: event.passed ? "good" : "bad",
           note: event.passed ? "Tests the model never saw also pass." : `Failing: ${event.broken.join(", ")}`, body: [] };
       }
@@ -93,11 +104,12 @@
     $("back").disabled = position === 0;
     $("next").disabled = position === current.length - 1;
   }
-  function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+  const playing = (on) => $("play").replaceChildren(icon(on ? "pause" : "play"), make("span", "", on ? "Pause" : "Play"));
+  function stop() { clearInterval(timer); timer = null; playing(false); }
   function play() {
     if (timer) return stop();
     if (position === current.length - 1) show(0);
-    $("play").textContent = "Pause";
+    playing(true);
     timer = setInterval(() => { show(position + 1); if (position === current.length - 1) stop(); }, 1800);
   }
 
@@ -107,7 +119,7 @@
     if (!response.ok) throw new Error(`could not load ${file}`);
     current = frames(await response.json());
     $("steps").replaceChildren(...current.map((frame, i) => {
-      const button = make("button", "", make("b", "", frame.title), make("span", `tag ${frame.tone}`, frame.tag), make("small", "", frame.target));
+      const button = make("button", `${frame.tone === "bad" ? "is-bad" : ""}${frame.target ? "" : " lone"}`, icon(frame.icon), make("b", "", frame.title), make("span", `tag ${frame.tone}`, frame.tag), make("small", "", frame.target));
       button.type = "button";
       button.addEventListener("click", () => { stop(); show(i); });
       return make("li", "", button);
@@ -117,27 +129,24 @@
   }
 
   function results(set) {
-    const stat = (label, value) => make("div", "", make("dt", "", label), make("dd", "", String(value)));
+    const pill = (name, value, text, tone = "") => make("li", `pill ${tone}`, make("i", "", icon(name)), make("span", "", make("b", "", String(value)), ` ${text}`));
     $("score").replaceChildren(
-      make("p", "big", `${set.solved}/${set.tasks_run}`),
-      make("p", "cap", `planted bugs solved by ${set.model.replace(/^groq:/, "")}, a free model on Groq`),
-      make("dl", "", stat("False fixes", set.false_fixes), stat("Median steps", set.median_steps), stat("Median time", `${Math.round(set.median_seconds)}s`)));
+      pill("pass", `${set.solved} of ${set.tasks_run}`, "planted bugs solved"),
+      pill("false-fix", set.false_fixes, set.false_fixes === 1 ? "false fix" : "false fixes", "bad"),
+      pill("clock", `${set.median_steps} steps, ${Math.round(set.median_seconds)}s`, "in a typical run"),
+      pill("model", set.model.split("/").at(-1), "free on Groq"));
     const missing = set.tasks_total - set.tasks_run;
     $("results-note").textContent = `${plural(set.tasks_run, "small project")}, one counted attempt each (shared default ran twice, after its hidden check was corrected), at most ${set.max_steps} steps. ` +
       "Solved means the visible tests and the hidden checks pass. A false fix passes only the visible ones." +
       (missing ? ` ${plural(missing, "project")} not run yet.` : "");
-    const most = Math.max(...set.tasks.map((task) => task.steps));
-    $("bars").replaceChildren(...set.tasks.map((task) => {
-      const fill = make("span", "fill");
-      fill.style.width = `${(task.steps / most) * 70}%`;
+    $("tiles").replaceChildren(...set.tasks.map((task) => {
       const solved = task.outcome === "solved";
-      const row = make("button", solved ? "row" : "row miss",
-        make("span", "", make("b", "", task.task.replace(/^\d+-/, "").replaceAll("-", " ")), make("small", "", task.kind)),
-        make("span", "track", fill, `${task.steps} steps, ${Math.round(task.seconds)}s`),
-        make("span", `tag ${solved ? "good" : "bad"}`, OUTCOMES[task.outcome] || task.outcome));
-      row.type = "button";
-      row.addEventListener("click", () => { $("run").value = task.file; load(task.file); $("replay").scrollIntoView(); });
-      return row;
+      const tile = make("button", solved ? "tile" : "tile miss", icon(solved ? "pass" : "false-fix"),
+        make("b", "", label(task)), make("span", "cap", task.kind),
+        make("span", "tag", `${OUTCOMES[task.outcome] || task.outcome}, ${plural(task.steps, "step")}, ${Math.round(task.seconds)}s`));
+      tile.type = "button";
+      tile.addEventListener("click", () => { $("run").value = task.file; load(task.file).catch(failed); $("replay").scrollIntoView(); });
+      return tile;
     }));
   }
 
@@ -152,7 +161,7 @@
     const set = index.sets[0];
     results(set);
     $("run").replaceChildren(...set.tasks.map((task) => {
-      const option = make("option", "", `${task.task.replace(/^\d+-/, "").replaceAll("-", " ")} (${(OUTCOMES[task.outcome] || task.outcome).toLowerCase()})`);
+      const option = make("option", "", `${label(task)} (${(OUTCOMES[task.outcome] || task.outcome).toLowerCase()})`);
       option.value = task.file;
       return option;
     }));
@@ -165,5 +174,12 @@
   $("back").addEventListener("click", () => { stop(); show(position - 1); });
   $("next").addEventListener("click", () => { stop(); show(position + 1); });
   $("scrub").addEventListener("input", (event) => { stop(); show(Number(event.target.value)); });
+  for (const button of document.querySelectorAll("[data-copy]")) {
+    button.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(button.previousElementSibling.textContent); button.textContent = "Copied"; }
+      catch { button.textContent = "Select it"; }
+      setTimeout(() => { button.textContent = "Copy"; }, 1600);
+    });
+  }
   start().catch(failed);
 }

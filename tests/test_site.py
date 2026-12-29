@@ -1,10 +1,11 @@
 import json
+import re
 import runpy
 from pathlib import Path
 
 import pytest
 
-from scripts import export_site, update_results
+from scripts import export_site, make_brand, update_results
 
 SUMMARY = {
     "name": "s", "model": "groq:m", "docker": "1", "max_steps": 25, "tasks_total": 2, "tasks_run": 1,
@@ -75,3 +76,36 @@ def test_generated_tasks_match_the_files(tmp_path):
         if p.is_file() and "__pycache__" not in p.parts
     }
     assert made == real
+
+
+def test_every_icon_on_the_website_exists():
+    icons = set(make_brand.ICONS)
+    pages = "".join(Path("site", name).read_text("utf-8") for name in ("index.html", "design.html"))
+    script = Path("site/app.js").read_text("utf-8")
+    used = set(re.findall(r"icons\.svg#([a-z-]+)", pages))
+    used |= set(re.findall(r'(?:icon\(|pill\()"([a-z-]+)"', script))
+    assert used and used <= icons
+
+
+def test_logo_and_icon_files_match_the_script():
+    for name, text in make_brand.files().items():
+        assert Path("site", name).read_text("utf-8") == text, name
+
+
+def test_text_colors_are_easy_to_read():
+    tokens = dict(re.findall(r"--([a-z-]+): (#[0-9a-f]{6});", Path("site/tokens.css").read_text()))
+
+    def light(name):
+        parts = [int(tokens[name][i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        parts = [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+    page = Path("site/design.html").read_text("utf-8")
+    pairs = re.findall(
+        r"background:var\(--([a-z-]+)\);color:var\(--([a-z-]+)\)\"><b>.*?<span>([\d.]+) to 1", page
+    )
+    assert len(pairs) == 12
+    for back, text, shown in pairs:
+        low, high = sorted((light(back), light(text)))
+        ratio = (high + 0.05) / (low + 0.05)
+        assert ratio >= 4.5 and f"{ratio:.1f}" == shown, (text, back)

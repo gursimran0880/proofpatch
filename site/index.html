@@ -3,45 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ProofPatch replays</title>
-<meta name="description" content="Watch recorded runs of a coding agent that repairs failing Python tests in a sandbox and shows the evidence.">
+<title>ProofPatch</title>
+<meta name="description" content="A coding agent that repairs failing Python tests in a locked sandbox and proves each fix before you approve it. Watch real recorded runs.">
+<meta name="theme-color" content="#b8f2d6">
+<meta property="og:title" content="ProofPatch">
+<meta property="og:description" content="A coding agent that repairs failing Python tests in a locked sandbox and proves each fix before you approve it. Watch real recorded runs.">
+<meta property="og:image" content="https://proofpatch-replays.pages.dev/brand/social.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="breeze" id="top">
 <header class="band top">
-  <a class="name" href="#top">ProofPatch</a>
-  <nav aria-label="Sections"><a href="#replay">Replays</a><a href="#results">Results</a><a href="#install">Install</a><a data-repo hidden>GitHub</a></nav>
+  <a href="#top" aria-label="ProofPatch home"><img src="brand/logo.svg" alt="ProofPatch"></a>
+  <nav aria-label="Sections"><a href="#replay">Replays</a><a href="#results">Results</a><a href="#how">How it works</a><a href="#install">Install</a><a data-repo hidden>GitHub</a></nav>
 </header>
-
-<main id="top">
-<section class="hero">
-  <div class="band pitch">
-    <h1>Your tests fail. It finds the cause, fixes a copy, and shows you the proof.</h1>
+<section class="band hero">
+  <div class="pitch">
+    <h1>Fix failing tests, with proof</h1>
     <p>ProofPatch is a command-line coding agent for Python projects. It works in a locked Docker sandbox, can't edit your tests, and changes nothing until you say yes.</p>
-    <p><a class="button" href="#install">Install it</a></p>
+    <div class="actions"><a class="button" href="#install"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg>Install it</a><a class="button light" href="#replay"><svg class="icon" aria-hidden="true"><use href="icons.svg#play"/></svg>Watch a real run</a></div>
   </div>
-  <div class="band score" id="score" aria-live="polite"><p>Loading results…</p></div>
+  <figure class="proof" style="margin:0" aria-label="A real fix from the benchmark">
+    <header><svg class="icon" aria-hidden="true"><use href="icons.svg#fail"/></svg>2 passed, 1 failing<span>Before</span></header>
+    <pre class="diff"><span>def page_count(items, per_page):</span><span class="del">-   return items // per_page + 1</span><span class="add">+   if items &lt;= 0:</span><span class="add">+       return 0</span><span class="add">+   return (items + per_page - 1) // per_page</span></pre>
+    <footer><svg class="icon" aria-hidden="true"><use href="icons.svg#pass"/></svg>3 passed, 0 failing<span>After, on a clean copy</span></footer>
+    <div class="say"><svg class="icon" aria-hidden="true"><use href="icons.svg#approve"/></svg><span>Your files change only after you read the diff and type <b>yes</b>.</span></div>
+  </figure>
 </section>
+<section class="band score" aria-label="Benchmark summary"><ul class="pills" id="score"><li class="pill"><i><svg class="icon" aria-hidden="true"><use href="icons.svg#clock"/></svg></i>Loading results</li></ul></section>
+</div>
 
+<main>
 <section class="band player" id="replay">
   <div class="head">
     <h2>Replay a real run</h2>
     <p>Recorded from the benchmark, with nothing edited or left out. Waiting time is shortened.</p>
   </div>
-  <div class="pick">
-    <label for="run">Run</label>
-    <select id="run"></select>
-  </div>
+  <div class="pick"><label for="run">Run</label><select id="run"></select></div>
   <div class="stage">
     <ol id="steps" class="steps"></ol>
-    <article id="detail" class="detail" aria-live="polite"></article>
+    <article id="detail" class="detail" aria-live="polite" tabindex="0" aria-label="Step detail"></article>
   </div>
   <div class="controls">
-    <button id="play" type="button">Play</button>
-    <button id="back" type="button" class="quiet">Back</button>
-    <button id="next" type="button" class="quiet">Next</button>
+    <button id="play" class="act" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#play"/></svg><span>Play</span></button>
+    <button id="back" class="act light" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#back"/></svg>Back</button>
+    <button id="next" class="act light" type="button">Next<svg class="icon" aria-hidden="true"><use href="icons.svg#next"/></svg></button>
     <label class="scrub" for="scrub"><span class="hide">Position in the run</span><input id="scrub" type="range" min="0" value="0"></label>
     <output id="clock" for="scrub"></output>
   </div>
@@ -49,38 +60,41 @@
 
 <section class="band" id="results">
   <div class="head">
-    <h2 id="results-title">Every benchmark result, including the failures</h2>
-    <p id="results-note"></p>
+    <h2>Every result, including the failure</h2>
+    <p>Solved means the hidden checks pass too. Choose a project to replay its run.</p>
   </div>
-  <div id="bars" class="bars"></div>
+  <div id="tiles" class="tiles"></div>
+  <p id="results-note" class="fine"></p>
 </section>
 
-<section class="band pink" id="how">
-  <h2>How a fix earns your trust</h2>
+<section class="band dark" id="how">
+  <div class="head"><h2>How a fix earns your trust</h2></div>
   <ol class="how">
-    <li><b>Copy</b>Your project is copied. Links and files that may hold secrets stay behind.</li>
-    <li><b>Run</b>The tests run in Docker with no network and with limits on time, memory and disk.</li>
-    <li><b>Repair</b>The model reads, searches, edits and runs commands. Each action is allowed, asked about or denied. Test files are always denied.</li>
-    <li><b>Prove</b>Only the source changes go onto a clean copy, and all the tests run again.</li>
-    <li><b>Approve</b>You see the diff and both test results. Your files change only if you type yes.</li>
+    <li><i><svg class="icon big" aria-hidden="true"><use href="icons.svg#copy"/></svg></i><h3>Copy</h3>Your project is copied. Links and files that may hold secrets stay behind.</li>
+    <li><i><svg class="icon big" aria-hidden="true"><use href="icons.svg#sandbox"/></svg></i><h3>Run</h3>The tests run in Docker with limits on time, memory and disk.</li>
+    <li><i><svg class="icon big" aria-hidden="true"><use href="icons.svg#repair"/></svg></i><h3>Repair</h3>The model reads, searches, edits and runs commands. Each action is checked first.</li>
+    <li><i><svg class="icon big" aria-hidden="true"><use href="icons.svg#proof"/></svg></i><h3>Prove</h3>Only the source changes go onto a clean copy, and all the tests run again.</li>
+    <li><i><svg class="icon big" aria-hidden="true"><use href="icons.svg#approve"/></svg></i><h3>Approve</h3>You see the diff and both test results, then decide.</li>
   </ol>
+  <div class="never"><h3>What the agent can't do</h3><ul class="pills"><li class="pill"><i><svg class="icon" aria-hidden="true"><use href="icons.svg#lock"/></svg></i>Edit your tests</li><li class="pill"><i><svg class="icon" aria-hidden="true"><use href="icons.svg#no-network"/></svg></i>Run code with network access</li><li class="pill"><i><svg class="icon" aria-hidden="true"><use href="icons.svg#key"/></svg></i>See your API key</li><li class="pill"><i><svg class="icon" aria-hidden="true"><use href="icons.svg#approve"/></svg></i>Skip your approval</li></ul></div>
 </section>
 
-<section class="band" id="install">
+<section class="band warm" id="install">
   <div class="head"><h2>Install</h2><p>You need Python 3.11 or newer, Docker, and a free Groq key or a local Ollama model.</p></div>
   <ol class="install">
-    <li><p>Install the tool from the GitHub release.</p><pre><code id="pip"></code></pre></li>
-    <li><p>Build the sandbox image. This downloads Python and pytest once.</p><pre><code>proofpatch setup</code></pre></li>
-    <li><p>Create a free key at <a href="https://console.groq.com/keys">console.groq.com/keys</a> and save it in a file called <code>.env</code> inside a <code>.proofpatch</code> folder in your home folder.</p><pre><code>GROQ_API_KEY=your-key</code></pre></li>
-    <li><p>Try it on a small broken project.</p><pre><code>proofpatch demo broken-shop
-proofpatch fix-tests broken-shop</code></pre></li>
+    <li><div class="what"><svg class="icon big" aria-hidden="true"><use href="icons.svg#download"/></svg><div><h3>Get the tool</h3><p>Install it from the GitHub release.</p></div></div><div class="cmd"><pre><code id="pip"></code></pre><button type="button" data-copy>Copy</button></div></li>
+    <li><div class="what"><svg class="icon big" aria-hidden="true"><use href="icons.svg#sandbox"/></svg><div><h3>Build the sandbox</h3><p>This downloads Python and pytest once.</p></div></div><div class="cmd"><pre><code>proofpatch setup</code></pre><button type="button" data-copy>Copy</button></div></li>
+    <li><div class="what"><svg class="icon big" aria-hidden="true"><use href="icons.svg#key"/></svg><div><h3>Add a free key</h3><p>Create one at <a href="https://console.groq.com/keys">console.groq.com/keys</a>. Save it in a file called <code>.env</code>, inside a <code>.proofpatch</code> folder in your home folder.</p></div></div><div class="cmd"><pre><code>GROQ_API_KEY=your-key</code></pre><button type="button" data-copy>Copy</button></div></li>
+    <li><div class="what"><svg class="icon big" aria-hidden="true"><use href="icons.svg#repair"/></svg><div><h3>Fix a broken project</h3><p>Try the small sample project first.</p></div></div><div class="cmd"><pre><code>proofpatch demo broken-shop
+proofpatch fix-tests broken-shop</code></pre><button type="button" data-copy>Copy</button></div></li>
   </ol>
-  <p class="note">With Groq, the code the agent reads is sent to Groq. To keep everything on your computer, use a local model: <code>--model ollama:&lt;name&gt;</code>.</p>
+  <p class="fine">With Groq, the code the agent reads is sent to Groq. To keep everything on your computer, use a local model: <code>--model ollama:&lt;name&gt;</code>. Ollama has not been tried with a real local model yet.</p>
 </section>
 </main>
-
 <footer class="band foot">
+  <a href="index.html" aria-label="ProofPatch home"><img src="brand/logo-reversed.svg" alt="ProofPatch"></a>
   <p>The architecture was guided by the free <a href="https://github.com/decodingai-magazine/building-a-coding-agent-from-scratch-course">Building a Coding Agent From Scratch</a> course by Decoding AI. The code is our own. Apache 2.0.</p>
+  <div class="links"><a href="https://github.com/gursimran0880/proofpatch">GitHub</a><a href="https://github.com/gursimran0880/proofpatch/releases/latest">Download</a><a href="design.html">Design system</a></div>
 </footer>
 <script src="app.js"></script>
 </body>
