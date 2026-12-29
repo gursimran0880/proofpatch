@@ -1,5 +1,7 @@
 # ProofPatch
 
+[![ProofPatch: fix failing tests, with proof](site/brand/social.png)](https://proofpatch-replays.pages.dev)
+
 [![tests](https://github.com/gursimran0880/proofpatch/actions/workflows/tests.yml/badge.svg)](https://github.com/gursimran0880/proofpatch/actions/workflows/tests.yml)
 
 A command-line coding agent that repairs failing Python tests in a locked sandbox and shows the evidence before anything changes.
@@ -163,7 +165,7 @@ python -m bench.run --name my-run --env-file .env
 python scripts/serve_site.py
 ```
 
-Tests use a scripted model, so they are free and repeatable. The last command shows the replay website at http://localhost:3004.
+Tests use a scripted model, so they are free and repeatable. The last command shows the replay website at http://localhost:3004. Its colors, type and spacing come from [tokens.css](site/tokens.css), and [make_brand.py](scripts/make_brand.py) draws the logo and icons. The design system page is at http://localhost:3004/design.html.
 
 ## Credits
 
