@@ -43,10 +43,10 @@
         ...String(args.old_text || "").split("\n").map((line) => ["del", `- ${line}`]),
         ...String(args.new_text || "").split("\n").map((line) => ["add", `+ ${line}`]),
       ]));
-    } else body.push(make("pre", "", String(event.result)));
-    const tag = refused ? "Refused" : event.decision.startsWith("ask") ? "Approved" : "Allowed";
-    return { icon: ICONS[event.name] || "command", title: TOOLS[event.name] || event.name, target, tag, tone: refused ? "bad" : "good",
-      note: event.reason ? `${tag}: ${event.reason}.` : "", body };
+    } else body.push(make("pre", "output", String(event.result)));
+    const verdict = refused ? "Refused" : event.decision.startsWith("ask") ? "Approved" : "Allowed";
+    return { icon: ICONS[event.name] || "command", title: TOOLS[event.name] || event.name, target, tag: refused ? verdict : "", bad: refused,
+      note: event.reason ? `${verdict}: ${event.reason}.` : "", body };
   }
 
   function frames(events) {
@@ -55,28 +55,28 @@
       let frame = null;
       if (event.type === "tests") {
         const bad = event.broken.length;
-        frame = { icon: bad ? "fail" : event.phase === "before" ? "pass" : "proof", title: event.phase === "before" ? "Ran the tests first" : "Proof: ran all the tests on a clean copy",
-          target: `${event.passed} passed, ${bad} failing`, tag: bad ? "Failing" : "Passing", tone: bad ? "bad" : "good",
-          note: bad ? `Failing: ${event.broken.join(", ")}` : "Every test passes.", body: [make("pre", "", event.output)] };
+        frame = { icon: bad ? "fail" : event.phase === "before" ? "pass" : "proof", title: event.phase === "before" ? "Ran the tests first" : "Ran all the tests on a clean copy",
+          target: `${event.passed} passed, ${bad} failing`, bad: bad > 0,
+          note: bad ? `Failing: ${event.broken.join(", ")}` : "Every test passes.", body: [make("pre", "output", event.output)] };
       } else if (event.type === "tool") frame = toolFrame(event);
       else if (event.type === "model" && event.text.trim() && !event.calls.length) {
-        frame = { icon: "explain", title: "Explained the fix", target: event.text.trim().split("\n")[0], tag: "", tone: "",
+        frame = { icon: "explain", title: "Explained the fix", target: event.text.trim().split("\n")[0],
           note: "Written by the model. The test results are the evidence.", body: [make("pre", "", event.text.trim())] };
       } else if (event.type === "wait" && event.seconds >= 5) {
-        frame = { icon: "clock", title: "Waited for the free quota", target: `${Math.round(event.seconds)} seconds`, tag: "", tone: "",
+        frame = { icon: "clock", title: "Waited for the free quota", target: `${Math.round(event.seconds)} seconds`,
           note: `Reason: ${event.why}.`, body: [] };
       } else if (event.type === "bad_tool_call") {
-        frame = { icon: "fail", title: "Sent a malformed tool call", target: "Asked to try again", tag: "", tone: "", note: event.error, body: [] };
+        frame = { icon: "fail", title: "Sent a malformed tool call", target: "Asked to try again", note: event.error, body: [] };
       } else if (event.type === "stop" && event.reason !== "finished") {
-        frame = { icon: "fail", title: "Stopped", target: event.reason.replaceAll("_", " "), tag: "", tone: "bad", note: event.error || "", body: [] };
+        frame = { icon: "fail", title: "Stopped", target: event.reason.replaceAll("_", " "), bad: true, note: event.error || "", body: [] };
       } else if (event.type === "result") {
         const fixed = event.status === "fixed";
         frame = { icon: fixed ? "approve" : "fail", title: fixed ? "Offered the fix for approval" : "Reported that it is not fixed", target: "",
-          tag: fixed ? "Fixed" : "Not fixed", tone: fixed ? "good" : "bad", note: event.problems.join("; "),
+          bad: !fixed, note: event.problems.join("; "),
           body: event.diff ? [diffBlock(parseDiff(event.diff))] : [] };
       } else if (event.type === "hidden") {
         frame = { icon: event.passed ? "pass" : "false-fix", title: "Benchmark only: hidden checks", target: event.passed ? "The fix is general" : "The fix only fooled the visible tests",
-          tag: event.passed ? "Passed" : "Failed", tone: event.passed ? "good" : "bad",
+          bad: !event.passed,
           note: event.passed ? "Tests the model never saw also pass." : `Failing: ${event.broken.join(", ")}`, body: [] };
       }
       if (frame) list.push({ ...frame, at: event.at });
@@ -84,13 +84,12 @@
     return list;
   }
 
-  let current = [], position = 0, timer = null;
+  let current = [], position = 0, timer = null, wanted = "";
 
   function show(index) {
     position = Math.max(0, Math.min(index, current.length - 1));
     [...$("steps").children].forEach((item, i) => {
       const button = item.firstChild;
-      button.classList.toggle("later", i > position);
       if (i === position) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
     });
     const item = $("steps").children[position];
@@ -115,11 +114,14 @@
 
   async function load(file) {
     stop();
+    wanted = file;
     const response = await fetch(`data/${file}`);
     if (!response.ok) throw new Error(`could not load ${file}`);
-    current = frames(await response.json());
+    const events = await response.json();
+    if (file !== wanted) return; // A newer choice was made while this one loaded.
+    current = frames(events);
     $("steps").replaceChildren(...current.map((frame, i) => {
-      const button = make("button", `${frame.tone === "bad" ? "is-bad" : ""}${frame.target ? "" : " lone"}`, icon(frame.icon), make("b", "", frame.title), make("span", `tag ${frame.tone}`, frame.tag), make("small", "", frame.target));
+      const button = make("button", `${frame.bad ? "is-bad" : ""}${frame.target ? "" : " lone"}`, icon(frame.icon), make("b", "", frame.title), make("span", "tag", frame.tag || ""), make("small", "", frame.target));
       button.type = "button";
       button.addEventListener("click", () => { stop(); show(i); });
       return make("li", "", button);
@@ -129,24 +131,21 @@
   }
 
   function results(set) {
-    const pill = (name, value, text, tone = "") => make("li", `pill ${tone}`, make("i", "", icon(name)), make("span", "", make("b", "", String(value)), ` ${text}`));
-    $("score").replaceChildren(
-      pill("pass", `${set.solved} of ${set.tasks_run}`, "planted bugs solved"),
-      pill("false-fix", set.false_fixes, set.false_fixes === 1 ? "false fix" : "false fixes", "bad"),
-      pill("clock", `${set.median_steps} steps, ${Math.round(set.median_seconds)}s`, "in a typical run"),
-      pill("model", set.model.split("/").at(-1), "free on Groq"));
+    const misses = set.false_fixes === 1 ? " One fix passed only the visible tests, so it counts as a miss."
+      : set.false_fixes ? ` ${set.false_fixes} fixes passed only the visible tests, so they count as misses.` : "";
+    $("results-lead").textContent = `${set.solved} of ${set.tasks_run} planted bugs solved. Solved means the hidden checks pass too.${misses}`;
     const missing = set.tasks_total - set.tasks_run;
-    $("results-note").textContent = `${plural(set.tasks_run, "small project")}, one counted attempt each (shared default ran twice, after its hidden check was corrected), at most ${set.max_steps} steps. ` +
-      "Solved means the visible tests and the hidden checks pass. A false fix passes only the visible ones." +
+    $("results-note").textContent = `Choose a project to replay its run. A typical run took ${plural(set.median_steps, "step")} and ${Math.round(set.median_seconds)} seconds with ${set.model.split("/").at(-1)}, free on Groq. ` +
+      `${plural(set.tasks_run, "small project")}, one counted attempt each (shared default ran twice, after its hidden check was corrected), at most ${set.max_steps} steps.` +
       (missing ? ` ${plural(missing, "project")} not run yet.` : "");
-    $("tiles").replaceChildren(...set.tasks.map((task) => {
+    $("results-list").replaceChildren(...set.tasks.map((task) => {
       const solved = task.outcome === "solved";
-      const tile = make("button", solved ? "tile" : "tile miss", icon(solved ? "pass" : "false-fix"),
-        make("b", "", label(task)), make("span", "cap", task.kind),
-        make("span", "tag", `${OUTCOMES[task.outcome] || task.outcome}, ${plural(task.steps, "step")}, ${Math.round(task.seconds)}s`));
-      tile.type = "button";
-      tile.addEventListener("click", () => { $("run").value = task.file; load(task.file).catch(failed); $("replay").scrollIntoView(); });
-      return tile;
+      const row = make("button", solved ? "row" : "row is-bad", icon(solved ? "pass" : "false-fix"),
+        make("span", "name", make("b", "", label(task)), solved ? null : `, ${(OUTCOMES[task.outcome] || task.outcome).toLowerCase()}`),
+        make("span", "", `${plural(task.steps, "step")}, ${Math.round(task.seconds)}s`));
+      row.type = "button";
+      row.addEventListener("click", () => { $("run").value = task.file; load(task.file).catch(failed); $("replay").scrollIntoView(); });
+      return make("li", "", row);
     }));
   }
 
@@ -174,12 +173,5 @@
   $("back").addEventListener("click", () => { stop(); show(position - 1); });
   $("next").addEventListener("click", () => { stop(); show(position + 1); });
   $("scrub").addEventListener("input", (event) => { stop(); show(Number(event.target.value)); });
-  for (const button of document.querySelectorAll("[data-copy]")) {
-    button.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(button.previousElementSibling.textContent); button.textContent = "Copied"; }
-      catch { button.textContent = "Select it"; }
-      setTimeout(() => { button.textContent = "Copy"; }, 1600);
-    });
-  }
   start().catch(failed);
 }

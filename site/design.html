@@ -5,102 +5,117 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ProofPatch design system</title>
 <meta name="description" content="The logo, colors, type, icons and components behind ProofPatch.">
-<meta name="theme-color" content="#b8f2d6">
+<meta name="theme-color" content="#b4c1b7">
 <meta property="og:title" content="ProofPatch design system">
 <meta property="og:description" content="The logo, colors, type, icons and components behind ProofPatch.">
 <meta property="og:image" content="https://proofpatch-replays.pages.dev/brand/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="design.css">
 </head>
-<body>
-<div class="breeze" id="top">
-<header class="band top">
+<body id="top">
+<div class="wrap">
+<header class="top">
   <a href="index.html" aria-label="ProofPatch home"><img src="brand/logo.svg" alt="ProofPatch"></a>
   <nav aria-label="Sections"><a href="#logo">Logo</a><a href="#color">Color</a><a href="#type">Type</a><a href="#icons">Icons</a><a href="#components">Components</a></nav>
 </header>
-<section class="band cover">
-  <h1>Mint Breeze design system</h1>
-  <ul class="swatchpills"><li class="pill"><i style="background:var(--foam)"></i><code>#e8fff1</code></li><li class="pill"><i style="background:var(--mint)"></i><code>#b8f2d6</code></li><li class="pill"><i style="background:var(--breeze)"></i><code>#3ed3a4</code></li><li class="pill"><i style="background:var(--pine)"></i><code>#0e8f6e</code></li></ul>
-</section>
-</div>
 <main>
-<section class="band" id="logo">
-  <div class="head"><h2>Logo</h2><p>A P with its missing corner filled by a patch. The check inside it is the proof.</p></div>
-  <div class="cards"><figure class="card wide"><div class="breeze"><img src="brand/logo.svg" alt=""></div><figcaption>Main logo<a href="brand/logo.svg" download>SVG</a></figcaption></figure>
-<figure class="card wide"><div class="dark"><img src="brand/logo-reversed.svg" alt=""></div><figcaption>On dark<a href="brand/logo-reversed.svg" download>SVG</a></figcaption></figure>
-<figure class="card wide"><div class="plain"><img src="brand/logo-mono.svg" alt=""></div><figcaption>One color<a href="brand/logo-mono.svg" download>SVG</a></figcaption></figure>
-<figure class="card "><div class="foam"><img src="brand/mark.svg" alt=""></div><figcaption>Mark<a href="brand/mark.svg" download>SVG</a></figcaption></figure>
-<figure class="card "><div class="dark"><img src="brand/mark-reversed.svg" alt=""></div><figcaption>Mark on dark<a href="brand/mark-reversed.svg" download>SVG</a></figcaption></figure>
-<figure class="card "><div class="plain"><img src="brand/app-icon.svg" alt=""></div><figcaption>App icon<a href="brand/app-icon.svg" download>SVG</a></figcaption></figure>
+<div class="hero">
+  <h1>Muted Sage design system</h1>
+  <div class="pitch"><p>One quiet green page, dark ink, thin lines and no shadows. Color is saved for evidence: green for what was added or passed, clay for what was removed or failed.</p></div>
 </div>
+<section id="logo" class="first">
+  <div class="head"><h2>Logo</h2><p>A P with its missing corner filled by a patch. The check inside it is the proof.</p></div>
+  <div class="cards">
+    <figure class="card wide"><div class="sage"><img src="brand/logo.svg" alt=""></div><figcaption>Main logo<a href="brand/logo.svg" download aria-label="Download Main logo as SVG">SVG</a></figcaption></figure>
+    <figure class="card wide"><div class="dark"><img src="brand/logo-reversed.svg" alt=""></div><figcaption>On dark<a href="brand/logo-reversed.svg" download aria-label="Download On dark as SVG">SVG</a></figcaption></figure>
+    <figure class="card wide"><div class="sage"><img src="brand/logo-mono.svg" alt=""></div><figcaption>One color<a href="brand/logo-mono.svg" download aria-label="Download One color as SVG">SVG</a></figcaption></figure>
+    <figure class="card "><div class="mist"><img src="brand/mark.svg" alt=""></div><figcaption>Mark<a href="brand/mark.svg" download aria-label="Download Mark as SVG">SVG</a></figcaption></figure>
+    <figure class="card "><div class="dark"><img src="brand/mark-reversed.svg" alt=""></div><figcaption>Mark on dark<a href="brand/mark-reversed.svg" download aria-label="Download Mark on dark as SVG">SVG</a></figcaption></figure>
+    <figure class="card "><div class="mist"><img src="brand/app-icon.svg" alt=""></div><figcaption>App icon<a href="brand/app-icon.svg" download aria-label="Download App icon as SVG">SVG</a></figcaption></figure>
+  </div>
   <div class="rules"><p><b>Space.</b> Keep an empty margin around the logo as wide as its patch.</p><p><b>Size.</b> Use the full logo from 24 px high. Below that, use the app icon.</p><p><b>Care.</b> Don't recolor, stretch, tilt or outline it, and don't move the patch.</p></div>
 </section>
 
-<section class="band player" id="color">
-  <div class="head"><h2>Color</h2><p>Four mint greens carry the brand. Deeper greens are for text. Coral appears only when something failed.</p></div>
-  <ul class="swatches"><li><i style="background:var(--foam)"></i><div><b>Foam</b><code>#e8fff1</code><span>Quiet backgrounds</span></div></li>
-<li><i style="background:var(--mint)"></i><div><b>Mint</b><code>#b8f2d6</code><span>Tiles, selected items</span></div></li>
-<li><i style="background:var(--breeze)"></i><div><b>Breeze</b><code>#3ed3a4</code><span>The patch, accents</span></div></li>
-<li><i style="background:var(--pine)"></i><div><b>Pine</b><code>#0e8f6e</code><span>Outlines, focus</span></div></li>
-<li><i style="background:var(--moss)"></i><div><b>Moss</b><code>#0a7258</code><span>Links, good news as text</span></div></li>
-<li><i style="background:var(--lagoon)"></i><div><b>Lagoon</b><code>#00504a</code><span>Dark sections, logo</span></div></li>
-<li><i style="background:var(--ink)"></i><div><b>Ink</b><code>#0b2f2b</code><span>Text, main buttons</span></div></li>
-<li><i style="background:var(--cream)"></i><div><b>Cream</b><code>#faf6ee</code><span>Warm backgrounds</span></div></li>
-<li><i style="background:var(--coral)"></i><div><b>Coral</b><code>#ff8a6b</code><span>Failures only</span></div></li>
-</ul>
+<section id="color">
+  <div class="head"><h2>Color</h2><p>Nothing is pure white. The page sits in the middle of the scale, so it is easy to look at for a long time.</p></div>
+  <ul class="swatches">
+    <li><i style="background:var(--sage)"></i><div><b>Sage</b><code>#b4c1b7</code><span>The page</span></div></li>
+    <li><i style="background:var(--mist)"></i><div><b>Mist</b><code>#c2cdc4</code><span>Panels, command boxes</span></div></li>
+    <li><i style="background:var(--reed)"></i><div><b>Reed</b><code>#a5b8ab</code><span>The selected step</span></div></li>
+    <li><i style="background:var(--ink)"></i><div><b>Ink</b><code>#0f2c27</code><span>Main text</span></div></li>
+    <li><i style="background:var(--slate)"></i><div><b>Slate</b><code>#2f463f</code><span>Quieter text</span></div></li>
+    <li><i style="background:var(--pine)"></i><div><b>Pine</b><code>#084c3f</code><span>Links, main buttons, logo</span></div></li>
+    <li><i style="background:var(--night)"></i><div><b>Night</b><code>#12352f</code><span>Recorded output, footer</span></div></li>
+    <li><i style="background:var(--fog)"></i><div><b>Fog</b><code>#d9e5dc</code><span>Text on night</span></div></li>
+    <li><i style="background:var(--fern)"></i><div><b>Fern</b><code>#6fb79b</code><span>The patch</span></div></li>
+    <li><i style="background:var(--leaf)"></i><div><b>Leaf</b><code>#9cc3af</code><span>Added lines</span></div></li>
+    <li><i style="background:var(--clay)"></i><div><b>Clay</b><code>#d3ab9b</code><span>Removed lines</span></div></li>
+    <li><i style="background:var(--rust)"></i><div><b>Rust</b><code>#702a16</code><span>Failures as text</span></div></li>
+  </ul>
   <h3 class="sub">Text pairs, with measured contrast</h3>
-  <ul class="pairs"><li style="background:var(--white);color:var(--ink)"><b>Ink on white</b><span>14.4 to 1</span></li>
-<li style="background:var(--foam);color:var(--ink)"><b>Ink on foam</b><span>13.7 to 1</span></li>
-<li style="background:var(--mint);color:var(--ink)"><b>Ink on mint</b><span>11.5 to 1</span></li>
-<li style="background:var(--breeze);color:var(--ink)"><b>Ink on breeze</b><span>7.6 to 1</span></li>
-<li style="background:var(--coral);color:var(--ink)"><b>Ink on coral</b><span>6.3 to 1</span></li>
-<li style="background:var(--white);color:var(--moss)"><b>Moss on white</b><span>5.9 to 1</span></li>
-<li style="background:var(--white);color:var(--slate)"><b>Slate on white</b><span>6.3 to 1</span></li>
-<li style="background:var(--foam);color:var(--slate)"><b>Slate on foam</b><span>6.0 to 1</span></li>
-<li style="background:var(--lagoon);color:var(--foam)"><b>Foam on lagoon</b><span>8.9 to 1</span></li>
-<li style="background:var(--ink);color:var(--white)"><b>White on ink</b><span>14.4 to 1</span></li>
-<li style="background:var(--cream);color:var(--ink)"><b>Ink on cream</b><span>13.4 to 1</span></li>
-<li style="background:var(--coral-soft);color:var(--coral-ink)"><b>Coral ink on coral soft</b><span>5.4 to 1</span></li>
-</ul>
+  <ul class="pairs">
+    <li style="background:var(--sage);color:var(--ink)"><b>Ink on sage</b><span>8.0 to 1</span></li>
+    <li style="background:var(--mist);color:var(--ink)"><b>Ink on mist</b><span>9.1 to 1</span></li>
+    <li style="background:var(--reed);color:var(--ink)"><b>Ink on reed</b><span>7.1 to 1</span></li>
+    <li style="background:var(--sage);color:var(--slate)"><b>Slate on sage</b><span>5.4 to 1</span></li>
+    <li style="background:var(--mist);color:var(--slate)"><b>Slate on mist</b><span>6.2 to 1</span></li>
+    <li style="background:var(--sage);color:var(--pine)"><b>Pine on sage</b><span>5.3 to 1</span></li>
+    <li style="background:var(--sage);color:var(--rust)"><b>Rust on sage</b><span>5.5 to 1</span></li>
+    <li style="background:var(--mist);color:var(--rust)"><b>Rust on mist</b><span>6.3 to 1</span></li>
+    <li style="background:var(--leaf);color:var(--ink)"><b>Ink on leaf</b><span>7.7 to 1</span></li>
+    <li style="background:var(--clay);color:var(--ink)"><b>Ink on clay</b><span>7.1 to 1</span></li>
+    <li style="background:var(--night);color:var(--fog)"><b>Fog on night</b><span>10.3 to 1</span></li>
+    <li style="background:var(--night);color:var(--haze)"><b>Haze on night</b><span>7.0 to 1</span></li>
+  </ul>
 </section>
 
-<section class="band" id="type">
+<section id="type">
   <div class="head"><h2>Type</h2><p>Figtree for everything people read. JetBrains Mono for everything a computer said.</p></div>
   <dl class="types">
-    <dt>Display<code>38 to 68 px, 650</code></dt><dd class="t1">Fix it, prove it</dd>
-    <dt>Title<code>28 to 42 px, 650</code></dt><dd class="t2">Replay a real run</dd>
-    <dt>Heading<code>21 px, 650</code></dt><dd class="t3">Build the sandbox</dd>
+    <dt>Display<code>38 to 80 px, 600</code></dt><dd class="t1">Fix it, prove it</dd>
+    <dt>Title<code>28 to 38 px, 620</code></dt><dd class="t2">Replay a real run</dd>
+    <dt>Heading<code>21 px, 600</code></dt><dd class="t3">Build the sandbox</dd>
     <dt>Body<code>16 px, 400</code></dt><dd>Your files change only after you read the diff and type yes.</dd>
-    <dt>Code<code>13.5 px, 400</code></dt><dd><code>return (items + per_page - 1) // per_page</code></dd>
+    <dt>Code<code>14.5 px, 400</code></dt><dd><pre>return (items + per_page - 1) // per_page</pre></dd>
   </dl>
 </section>
 
-<section class="band dark" id="icons">
-  <div class="head"><h2>Icons</h2><p>Drawn on a 24 px grid with 1.75 px round lines. All but the arrows have one mint patch, like the logo. The patch turns coral for failures.</p></div>
+<section id="icons">
+  <div class="head"><h2>Icons</h2><p>Drawn on a 24 px grid with 1.75 px round lines. All but the arrows have one green patch, like the logo. The patch turns clay for failures.</p></div>
   <ul class="iconset"><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#copy"/></svg><span>copy</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#sandbox"/></svg><span>sandbox</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#repair"/></svg><span>repair</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#proof"/></svg><span>proof</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#approve"/></svg><span>approve</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#read"/></svg><span>read</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#search"/></svg><span>search</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#edit"/></svg><span>edit</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#command"/></svg><span>command</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#explain"/></svg><span>explain</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#clock"/></svg><span>clock</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#steps"/></svg><span>steps</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#pass"/></svg><span>pass</span></li><li class=is-bad><svg class="icon big" aria-hidden="true"><use href="icons.svg#fail"/></svg><span>fail</span></li><li class=is-bad><svg class="icon big" aria-hidden="true"><use href="icons.svg#false-fix"/></svg><span>false fix</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#no-network"/></svg><span>no network</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#lock"/></svg><span>lock</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#key"/></svg><span>key</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#model"/></svg><span>model</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#download"/></svg><span>download</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#code"/></svg><span>code</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#play"/></svg><span>play</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#pause"/></svg><span>pause</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#back"/></svg><span>back</span></li><li><svg class="icon big" aria-hidden="true"><use href="icons.svg#next"/></svg><span>next</span></li></ul>
 </section>
 
-<section class="band warm" id="components">
-  <div class="head"><h2>Components</h2></div>
+<section id="components">
+  <div class="head"><h2>Components</h2><p>These are the live parts of the website, using the same styles.</p></div>
+  <h3 class="sub first">Evidence</h3>
+  <figure class="proof" aria-label="A real fix from the benchmark">
+  <div class="is-bad"><svg class="icon big" aria-hidden="true"><use href="icons.svg#fail"/></svg><h4>1 failing</h4><p>Before: 2 passed, and one test expected 2 pages but got 3.</p></div>
+  <div class="change"><pre class="diff"><span>  def page_count(items, per_page):</span><span class="del">-     return items // per_page + 1</span><span class="add">+     if items &lt;= 0:</span><span class="add">+         return 0</span><span class="add">+     return (items + per_page - 1) // per_page</span></pre><p>A real fix from the benchmark. Your files change only after you type yes.</p></div>
+  <div><svg class="icon big" aria-hidden="true"><use href="icons.svg#pass"/></svg><h4>0 failing</h4><p>After: all 3 pass, checked again on a clean copy.</p></div>
+</figure>
   <div class="parts">
-    <div><h3>Buttons</h3><p>One solid button per view. The rest are outlined.</p><div class="actions"><button class="act" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg>Install it</button><button class="act light" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#play"/></svg>Watch a run</button><button class="act" type="button" disabled>Disabled</button></div></div>
-    <div><h3>Pills</h3><p>A circle and a short label, for facts and limits.</p><ul class="pills"><li class="pill"><i><svg class="icon" aria-hidden="true"><use href="icons.svg#pass"/></svg></i><span><b>17 of 18</b> solved</span></li><li class="pill bad"><i><svg class="icon" aria-hidden="true"><use href="icons.svg#false-fix"/></svg></i><span><b>1</b> false fix</span></li></ul></div>
-    <div><h3>Result tiles</h3><p>One per project. Coral marks a miss.</p><div class="tiles two"><div class="tile"><svg class="icon" aria-hidden="true"><use href="icons.svg#pass"/></svg><b>Leap year</b>Missing rule<span class="tag">Solved</span></div><div class="tile miss"><svg class="icon" aria-hidden="true"><use href="icons.svg#false-fix"/></svg><b>Import error</b>File does not load<span class="tag">False fix</span></div></div></div>
-    <div><h3>Changes</h3><p>Removed lines are coral, added lines are green, and the signs stay visible.</p><div class="cmd"><pre class="diff" style="margin-left:0"><span class="del">- return items // per_page + 1</span><span class="add">+ return (items + per_page - 1) // per_page</span></pre></div></div>
+    <div><h3>Buttons</h3><p>One solid button in each view. The rest are outlined.</p><div class="actions"><button class="act" type="button">Install it</button><button class="act light" type="button">Watch a real run</button><button class="act" type="button" disabled>Disabled</button></div></div>
+    <div><h3>Command</h3><p>One box for each thing to run, with a button to copy it.</p><div class="cmd"><pre><code>proofpatch setup</code></pre><button type="button" data-copy>Copy</button></div></div>
+    <div><h3>Result rows</h3><p>One for each project. A miss is named, not only colored.</p><ul class="results"><li><div class="row"><svg class="icon" aria-hidden="true"><use href="icons.svg#pass"/></svg><span class="name"><b>Leap year</b></span><span>5 steps, 37s</span></div></li><li><div class="row is-bad"><svg class="icon" aria-hidden="true"><use href="icons.svg#false-fix"/></svg><span class="name"><b>Import error</b>, false fix</span><span>7 steps, 41s</span></div></li></ul></div>
+    <div><h3>Recorded output</h3><p>The only dark panel. It marks text that a computer wrote.</p><div class="detail"><h3>Edited the code: pager.py</h3><pre class="diff"><span class="del">- return items // per_page + 1</span><span class="add">+ return (items + per_page - 1) // per_page</span></pre></div></div>
   </div>
-  <div class="scale"><h3>Space and shape</h3><div class="spaces"><span><i style="width:4px;height:4px"></i>4</span><span><i style="width:8px;height:8px"></i>8</span><span><i style="width:12px;height:12px"></i>12</span><span><i style="width:16px;height:16px"></i>16</span><span><i style="width:24px;height:24px"></i>24</span><span><i style="width:32px;height:32px"></i>32</span><span><i style="width:48px;height:48px"></i>48</span></div><div class="spaces shapes"><span><i style="border-radius:var(--round-s)"></i>10, code</span><span><i style="border-radius:var(--round-m)"></i>16, rows</span><span><i style="border-radius:var(--round-l)"></i>26, cards</span><span><i style="border-radius:var(--pill)"></i>Pill</span></div></div>
+  <h3 class="sub">Space and shape</h3>
+  <div class="spaces"><span><i style="width:4px;height:4px"></i>4</span><span><i style="width:8px;height:8px"></i>8</span><span><i style="width:12px;height:12px"></i>12</span><span><i style="width:16px;height:16px"></i>16</span><span><i style="width:24px;height:24px"></i>24</span><span><i style="width:32px;height:32px"></i>32</span><span><i style="width:48px;height:48px"></i>48</span></div>
+  <div class="spaces shapes"><span><i style="border-radius:var(--round-s)"></i>10, steps</span><span><i style="border-radius:var(--round-m)"></i>12, buttons</span><span><i style="border-radius:var(--round-l)"></i>18, panels</span></div>
   <p class="fine">Every value lives in <a href="tokens.css">tokens.css</a>. The icons are in <a href="icons.svg">icons.svg</a>.</p>
 </section>
 </main>
-<footer class="band foot">
+</div>
+<footer class="dark"><div class="wrap foot">
   <a href="index.html" aria-label="ProofPatch home"><img src="brand/logo-reversed.svg" alt="ProofPatch"></a>
   <p>The architecture was guided by the free <a href="https://github.com/decodingai-magazine/building-a-coding-agent-from-scratch-course">Building a Coding Agent From Scratch</a> course by Decoding AI. The code is our own. Apache 2.0.</p>
   <div class="links"><a href="https://github.com/gursimran0880/proofpatch">GitHub</a><a href="https://github.com/gursimran0880/proofpatch/releases/latest">Download</a><a href="design.html">Design system</a></div>
-</footer>
+</div></footer>
+<script src="copy.js"></script>
 </body>
 </html>

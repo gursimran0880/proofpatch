@@ -8,9 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
-INK, LAGOON, PINE, BREEZE, MINT, FOAM = (
-    "#0b2f2b", "#00504a", "#0e8f6e", "#3ed3a4", "#b8f2d6", "#e8fff1",
-)  # fmt: skip
+INK, PINE, FERN, FOG, NIGHT = "#0f2c27", "#084c3f", "#6fb79b", "#d9e5dc", "#12352f"
 
 # The mark is a P whose missing corner is filled by a patch. The check in the P is the proof.
 P = (
@@ -70,20 +68,12 @@ def lockup(body: str, check: str, patch: str, text: str) -> str:
 
 
 def app_icon() -> str:
-    tile = (
-        '<defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0">'
-        f'<stop stop-color="{MINT}"/><stop offset=".45" stop-color="{BREEZE}"/>'
-        f'<stop offset="1" stop-color="{PINE}"/></linearGradient></defs>'
-        '<rect width="64" height="64" rx="15" fill="url(#g)"/>'
-    )
-    return svg(
-        64,
-        64,
-        f'{tile}<g transform="translate(6.4 6.4) scale(1.067)">{mark(INK, "#fff", "#fff")}</g>',
-    )
+    tile = f'<rect width="64" height="64" rx="15" fill="{PINE}"/>'
+    placed = f'<g transform="translate(6.4 6.4) scale(1.067)">{mark(FOG, PINE, FERN)}</g>'
+    return svg(64, 64, tile + placed)
 
 
-# Icons: 24 px grid, 1.75 px round lines, and one mint patch in each, like the logo.
+# Icons: 24 px grid, 1.75 px round lines, and one green patch in each, like the logo.
 # Each entry is (patch, lines). The patch is painted first.
 ICONS = {
     "copy": ("M9 9h11v11H9z", "M15 5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15M10.5 9h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 9 18.5v-8A1.5 1.5 0 0 1 10.5 9z"),
@@ -117,7 +107,7 @@ ICONS = {
 def icon_sprite() -> str:
     symbols = "".join(
         f'<symbol id="{name}" viewBox="0 0 24 24">'
-        + (f'<path fill="var(--patch,{BREEZE})" d="{patch}"/>' if patch else "")
+        + (f'<path fill="var(--patch,{FERN})" d="{patch}"/>' if patch else "")
         + '<path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" '
         f'stroke-linejoin="round" d="{lines}"/></symbol>\n'
         for name, (patch, lines) in ICONS.items()
@@ -129,11 +119,11 @@ def files() -> dict[str, str]:
     return {
         "icon.svg": app_icon(),
         "icons.svg": icon_sprite(),
-        "brand/logo.svg": lockup(LAGOON, FOAM, BREEZE, INK),
-        "brand/logo-reversed.svg": lockup("#fff", LAGOON, BREEZE, "#fff"),
+        "brand/logo.svg": lockup(PINE, FOG, FERN, INK),
+        "brand/logo-reversed.svg": lockup(FOG, NIGHT, FERN, FOG),
         "brand/logo-mono.svg": lockup("#000", "#fff", "#000", "#000"),
-        "brand/mark.svg": svg(48, 48, mark(LAGOON, FOAM, BREEZE)),
-        "brand/mark-reversed.svg": svg(48, 48, mark("#fff", LAGOON, BREEZE)),
+        "brand/mark.svg": svg(48, 48, mark(PINE, FOG, FERN)),
+        "brand/mark-reversed.svg": svg(48, 48, mark(FOG, NIGHT, FERN)),
         "brand/app-icon.svg": app_icon(),
     }
 
