@@ -21,6 +21,8 @@ Fixed: every failing test now passes and nothing else broke
 Apply this fix to broken-shop? Type yes to continue:
 ```
 
+**New to all this?** The [illustrated guide (PDF)](docs/ProofPatch-Guide.pdf) explains the whole project with flowcharts, in plain words.
+
 ## The problem
 
 A coding agent that says "fixed" may have edited the test, special-cased the test's values, or broken something else. ProofPatch treats the model as an untrusted worker. The model proposes a change, and the harness around it decides what is allowed and what counts as proof.
@@ -165,7 +167,7 @@ python -m bench.run --name my-run --env-file .env
 python scripts/serve_site.py
 ```
 
-Tests use a scripted model, so they are free and repeatable. The last command shows the replay website at http://localhost:3004. Its colors, type and spacing come from [tokens.css](site/tokens.css), and [make_brand.py](scripts/make_brand.py) draws the logo and icons. [replay.js](site/replay.js) turns each recording into the typed replay. If Node.js is installed, a test checks that the typed code matches all 18 recorded diffs. The design system page is at http://localhost:3004/design.html.
+Tests use a scripted model, so they are free and repeatable. The last command shows the replay website at http://localhost:3004. Its colors, type and spacing come from [tokens.css](site/tokens.css), and [make_brand.py](scripts/make_brand.py) draws the logo and icons. [replay.js](site/replay.js) turns each recording into the typed replay. If Node.js is installed, a test checks that the typed code matches all 18 recorded diffs. The design system page is at http://localhost:3004/design.html. `python -m scripts.make_guide` rebuilds the PDF guide with Edge or Chrome.
 
 ## Credits
 
