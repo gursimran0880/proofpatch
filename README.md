@@ -1,12 +1,12 @@
 # ProofPatch
 
-[![ProofPatch: fix failing tests, with proof](site/brand/social.png)](https://proofpatch-replays.pages.dev)
+[![ProofPatch: fix failing tests, with proof](site/brand/social.png)](https://proofpatch-ai.pages.dev)
 
 [![tests](https://github.com/gursimran0880/proofpatch/actions/workflows/tests.yml/badge.svg)](https://github.com/gursimran0880/proofpatch/actions/workflows/tests.yml)
 
 A command-line coding agent that repairs failing Python tests in a locked sandbox and shows the evidence before anything changes.
 
-**[Watch replays of real runs](https://proofpatch-replays.pages.dev)**, including the failure, or [download it](https://github.com/gursimran0880/proofpatch/releases/latest).
+**[Watch replays of real runs](https://proofpatch-ai.pages.dev)**, including the failure, or [download it](https://github.com/gursimran0880/proofpatch/releases/latest).
 
 ```console
 $ proofpatch fix-tests broken-shop
