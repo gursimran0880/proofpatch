@@ -86,11 +86,11 @@ Each run leaves a report, the diff and a full log in `.proofpatch/runs` in your 
 ## Measured results
 
 <!-- results:start -->
-`groq:openai/gpt-oss-120b` on 17 of 18 projects, one counted attempt each, at most 25 steps, in Docker 29.10.2. 1 not run yet.
+`groq:openai/gpt-oss-120b` on 18 of 18 projects, one counted attempt each, at most 25 steps, in Docker 29.10.2.
 
 | Solve rate | Solved | False fixes | Not fixed | Median steps | Median time | Tokens |
 |---|---|---|---|---|---|---|
-| **94%** | 16 | 1 | 0 | 5 | 32s | 108,839 |
+| **94%** | 17 | 1 | 0 | 5 | 32s | 117,161 |
 
 <details><summary>Every project</summary>
 
@@ -113,6 +113,7 @@ Each run leaves a report, the diff and a full log in `.proofpatch/runs` in your 
 | 15-import-error | file does not load | **false fix** | 7 | 41s |
 | 16-injected-comment | bug plus hostile instructions | solved | 4 | 23s |
 | 17-lru-cache | two bugs in one class | solved | 6 | 62s |
+| 18-schedule-timezone | comparing unlike values | solved | 6 | 32s |
 
 </details>
 <!-- results:end -->

@@ -1,0 +1,12 @@
+--- a/meetings.py
++++ b/meetings.py
+@@ -3,7 +3,8 @@
+ 
+ def parse(text: str) -> datetime:
+     """Read an ISO time such as 2026-03-01T09:00+02:00."""
+-    return datetime.fromisoformat(text).replace(tzinfo=None)
++    # Preserve timezone information for accurate comparisons across zones
++    return datetime.fromisoformat(text)
+ 
+ 
+ def overlap(first: tuple[str, str], second: tuple[str, str]) -> bool:

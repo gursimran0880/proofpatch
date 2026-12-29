@@ -9,14 +9,14 @@
    "docker": "29.10.2",
    "max_steps": 25,
    "tasks_total": 18,
-   "tasks_run": 17,
-   "solved": 16,
+   "tasks_run": 18,
+   "solved": 17,
    "false_fixes": 1,
    "not_fixed": 0,
-   "solve_rate": 0.941,
-   "median_steps": 5,
-   "median_seconds": 31.5,
-   "total_tokens": 108839,
+   "solve_rate": 0.944,
+   "median_steps": 5.0,
+   "median_seconds": 31.65,
+   "total_tokens": 117161,
    "tasks": [
     {
      "task": "01-page-count",
@@ -272,6 +272,21 @@
      "at": "2026-12-28T15:15:00+00:00",
      "commit": "9ac31b4",
      "file": "gpt-oss-120b--17-lru-cache.json"
+    },
+    {
+     "task": "18-schedule-timezone",
+     "kind": "comparing unlike values",
+     "outcome": "solved",
+     "stop_reason": "finished",
+     "error": "",
+     "steps": 6,
+     "denied": 0,
+     "seconds": 31.8,
+     "input_tokens": 7461,
+     "output_tokens": 861,
+     "at": "2026-12-29T09:17:43+00:00",
+     "commit": "438c0be",
+     "file": "gpt-oss-120b--18-schedule-timezone.json"
     }
    ]
   }
