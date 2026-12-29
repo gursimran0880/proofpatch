@@ -21,8 +21,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128  # A page asks for many icons at once; the default of 5 refuses some.
+
+
 if __name__ == "__main__":
     handler = functools.partial(Handler, directory=str(SITE))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler) as server:
+    with Server(("127.0.0.1", PORT), handler) as server:
         print(f"http://localhost:{PORT}")
         server.serve_forever()
