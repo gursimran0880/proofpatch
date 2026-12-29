@@ -4,6 +4,8 @@
 
 A command-line coding agent that repairs failing Python tests in a locked sandbox and shows the evidence before anything changes.
 
+**[Watch replays of real runs](https://proofpatch-replays.pages.dev)**, including the failure, or [download it](https://github.com/gursimran0880/proofpatch/releases/latest).
+
 ```console
 $ proofpatch fix-tests broken-shop
   tests before: 2 passed, 1 failing
