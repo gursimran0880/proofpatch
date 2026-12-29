@@ -149,6 +149,7 @@ Repository files, test output and model output are untrusted. Each rule has test
 - A flaky test can make a fix look better or worse than it is, because the tests run once before and once after.
 - Docker shares the computer's Linux kernel. It is strong isolation, not perfect isolation.
 - With Groq, the code the agent reads leaves your computer. Use Ollama to keep it local.
+- Ollama support is covered only by automated tests with simulated replies. It has not been tried with a real local model yet, and all measured results come from Groq.
 - Groq's free plan allows 8,000 tokens a minute, so the model sees about 4,500 tokens at a time and large files are read in pieces.
 
 ## Development
